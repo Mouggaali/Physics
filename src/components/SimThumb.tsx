@@ -1,0 +1,97 @@
+/** Small schematic illustration for each simulation card (pure SVG, theme-coloured). */
+export function SimThumb({ id, color }: { id: string; color: string }) {
+  const stroke = { stroke: color, strokeWidth: 2, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  const faint = { stroke: '#273244', strokeWidth: 1, fill: 'none' };
+  const spring = (x0: number, x1: number, y: number, n = 7) => {
+    const w = (x1 - x0) / (n * 2);
+    let d = `M${x0} ${y}`;
+    for (let i = 0; i < n * 2; i++) d += ` L${x0 + w * (i + 0.5)} ${y + (i % 2 ? 6 : -6)}`;
+    return d + ` L${x1} ${y}`;
+  };
+  let content: JSX.Element;
+  switch (id) {
+    case 'projectile-motion':
+      content = (
+        <>
+          <path d="M20 92 L280 92" {...faint} />
+          <path d="M30 92 Q120 -10 230 92" {...stroke} strokeDasharray="3 5" />
+          <circle cx="104" cy="40" r="5" fill={color} />
+          <path d="M104 40 L134 30" stroke="#f5b84b" strokeWidth="2" />
+          <path d="M104 40 L104 62" stroke="#ff7a93" strokeWidth="2" />
+        </>
+      );
+      break;
+    case 'simple-pendulum':
+      content = (
+        <>
+          <path d="M110 14 L190 14" {...faint} strokeWidth={2} />
+          <path d="M150 14 L190 82" {...stroke} />
+          <path d="M150 14 L110 82" stroke="#273244" strokeWidth="1.5" strokeDasharray="3 4" />
+          <path d="M120 74 A70 70 0 0 0 180 74" stroke="#273244" strokeWidth="1" fill="none" />
+          <circle cx="190" cy="82" r="9" fill={color} />
+        </>
+      );
+      break;
+    case 'sdof-system':
+    case 'resonance-explorer':
+      content =
+        id === 'sdof-system' ? (
+          <>
+            <path d="M40 20 L40 96" {...faint} strokeWidth={3} />
+            <path d={spring(40, 150, 46)} {...stroke} />
+            <path d="M40 72 L90 72 M90 64 L90 80 M84 64 L110 64 M84 80 L110 80 M110 72 L150 72" stroke="#a993ff" strokeWidth="2" fill="none" />
+            <rect x="150" y="34" width="44" height="50" rx="6" fill={`${color}22`} stroke={color} strokeWidth="2" />
+            <path d="M194 59 C214 40 234 78 254 59 S274 40 284 59" stroke="#f5b84b" strokeWidth="1.5" fill="none" />
+          </>
+        ) : (
+          <>
+            <path d="M30 96 L280 96 M30 96 L30 12" {...faint} />
+            <path d="M30 86 C100 84 120 70 140 20 C150 0 160 60 190 80 C220 92 250 94 280 94" {...stroke} />
+            <path d="M30 90 C110 88 130 80 145 56 C160 40 175 78 200 86 C230 93 260 95 280 95" stroke="#a993ff" strokeWidth="1.5" fill="none" />
+            <path d="M147 12 L147 96" stroke="#f5b84b" strokeWidth="1" strokeDasharray="3 4" />
+          </>
+        );
+      break;
+    case 'mdof-system':
+      content = (
+        <>
+          <path d="M24 20 L24 96" {...faint} strokeWidth={3} />
+          {[0, 1, 2].map((i) => (
+            <g key={i}>
+              <path d={spring(24 + i * 88, 76 + i * 88, 58, 5)} {...stroke} />
+              <rect x={76 + i * 88} y={40} width={36} height={36} rx={5} fill={`${color}22`} stroke={color} strokeWidth={2} />
+            </g>
+          ))}
+        </>
+      );
+      break;
+    case 'euler-bernoulli-beam':
+      content = (
+        <>
+          <path d="M40 60 Q150 100 260 60" {...stroke} strokeWidth={4} />
+          <path d="M40 60 L260 60" stroke="#273244" strokeDasharray="3 4" />
+          <path d="M40 62 L32 76 L48 76 Z M260 62 L252 76 L268 76 Z" fill="#5b6778" />
+        </>
+      );
+      break;
+    default: {
+      // waves & generic
+      let d = 'M20 58';
+      for (let x = 20; x <= 280; x += 4) d += ` L${x} ${58 + 22 * Math.sin((x - 20) / 18) * (id === 'standing-waves' ? Math.sin((x - 20) / 41.4) : 1)}`;
+      content = (
+        <>
+          <path d="M20 58 L280 58" {...faint} />
+          <path d={d} {...stroke} />
+          {id === 'wave-interference' && (
+            <path d={d.replace(/L(\d+) ([\d.-]+)/g, (_m, x, y) => `L${x} ${116 - Number(y)}`)} stroke="#a993ff" strokeWidth="1.5" fill="none" opacity="0.7" />
+          )}
+        </>
+      );
+    }
+  }
+  return (
+    <svg viewBox="0 0 300 110" className="h-full w-full" preserveAspectRatio="xMidYMid meet" aria-hidden>
+      {content}
+    </svg>
+  );
+}

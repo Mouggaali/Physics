@@ -1,0 +1,133 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-lab-bg text-lab-text font-sans antialiased;
+  font-feature-settings: 'cv11', 'ss01', 'tnum';
+}
+
+/* faint blueprint grid behind the workspace */
+.lab-grid {
+  background-image:
+    linear-gradient(rgba(120, 150, 190, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120, 150, 190, 0.045) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.panel {
+  @apply rounded-xl border border-lab-border bg-lab-panel shadow-panel;
+}
+
+.label-caps {
+  @apply text-[10.5px] font-semibold uppercase tracking-[0.14em] text-lab-dim;
+}
+
+.num {
+  @apply font-mono tabular-nums;
+}
+
+/* scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #273244 transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #273244;
+  border-radius: 8px;
+}
+
+/* range sliders */
+input[type='range'].slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type='range'].slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3ee0cf var(--fill, 0%), #273244 var(--fill, 0%));
+}
+input[type='range'].slider::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3ee0cf var(--fill, 0%), #273244 var(--fill, 0%));
+}
+input[type='range'].slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 999px;
+  background: #e6edf3;
+  border: 3px solid #3ee0cf;
+  box-shadow: 0 0 0 4px rgba(62, 224, 207, 0.12);
+  transition: transform 0.12s ease;
+}
+input[type='range'].slider::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #e6edf3;
+  border: 3px solid #3ee0cf;
+}
+input[type='range'].slider:active::-webkit-slider-thumb {
+  transform: scale(1.2);
+}
+input[type='range'].slider:focus-visible {
+  outline: none;
+}
+input[type='range'].slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 5px rgba(62, 224, 207, 0.35);
+}
+
+/* number inputs without spinners */
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+}
+
+.katex {
+  font-size: 1.05em;
+}
+.katex-display {
+  margin: 0.25rem 0 !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 0;
+}
+
+/* recharts tweaks */
+.recharts-cartesian-axis-tick-value {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,91 @@
+# Physics Playground — Technisch implementatieplan
+
+## 1. Uitgangssituatie
+
+De projectmap was leeg (geen bestaande code, geen git-repository). Node 26 / npm 11 zijn beschikbaar.
+Het project wordt daarom vanaf nul opgezet met de voorkeursstack uit de specificatie.
+
+## 2. Stack
+
+| Onderdeel            | Keuze                                   | Waarom |
+|----------------------|-----------------------------------------|--------|
+| UI                   | React 18 + TypeScript (strict)          | Typeveiligheid voor parameters en eenheden |
+| Build/dev            | Vite 5                                  | Snelle HMR, eenvoudige config |
+| Styling              | Tailwind CSS 3 + eigen design tokens    | Consistent design system |
+| Animaties (UI)       | Framer Motion                           | Pagina- en paneelovergangen |
+| Grafieken            | Recharts                                | Lichtgewicht, declaratief, goed te thematiseren |
+| Formules             | KaTeX                                   | Snelle LaTeX-rendering |
+| Simulatievisualisatie| HTML Canvas 2D (DPR-bewust)             | 60 fps zonder React re-renders |
+| Tests                | Vitest                                  | Fysische modellen los van de UI testen |
+| Routing              | React Router 6                          | Dashboard / Library / Category / Simulation |
+
+## 3. Architectuur
+
+```
+src/
+  physics/                 ← PURE TypeScript, geen React/DOM. Volledig unit-testbaar.
+    core/
+      integrators.ts       RK4 (vaste stap) voor ODE-stelsels
+      series.ts            Uniform bemonsterde tijdreeksen, interpolatie, downsampling
+      validation.ts        Waarschuwingstype (info / warning / error)
+      math.ts              AGM, elliptische integraal K(k), hulpfuncties
+    projectile.ts          Analytisch (vacuüm) + RK4 (kwadratische luchtweerstand)
+    pendulum.ts            Niet-lineaire slinger, exacte periode via K(k)
+    sdof.ts                m·ẍ + c·ẋ + k·x = F(t), analytische vrije trilling + RK4
+    resonance.ts           Analytische frequentierespons (DAF, fase)
+    __tests__/             Validatie tegen analytische oplossingen
+  simulations/
+    registry.ts            Metadata van alle simulaties (ook 'planned')
+    categories.ts          De 8 disciplines
+    <sim>/                 Per simulatie: component + educatieve content
+  components/
+    layout/                AppShell, Sidebar, Topbar
+    sim/                   Herbruikbare simulatie-interface (3 panelen)
+    ui/                    Card, Badge, Button, Tabs, Tex, …
+  hooks/                   useSimClock (animatieklok), useParams, useCanvas
+  store/                   Favorieten & recente experimenten (localStorage)
+  pages/                   Dashboard, Library, Category, Simulation
+```
+
+### Kernprincipes
+
+1. **Scheiding fysica ↔ visualisatie.** Elk model is een pure functie `simulate(params) → resultaat`
+   (tijdreeks + afgeleide grootheden + waarschuwingen). De UI rendert dit alleen.
+2. **Vooraf berekende oplossing + afspeelkop.** Bij elke parameterwijziging wordt de volledige
+   oplossing opnieuw berekend (goedkoop, < 10 ms). De animatie interpoleert op tijdstip `t`.
+   Dit maakt de simulatie deterministisch, reproduceerbaar en testbaar, en grafieken kunnen het
+   volledige verloop tonen.
+3. **Rendering zonder React-overhead.** De canvas leest de tijd uit een ref in een eigen
+   `requestAnimationFrame`-lus; grafieken en uitlezingen worden ~12× per seconde bijgewerkt.
+4. **Declaratieve parameters.** Elke parameter is een `ParamDef` (label, symbool, SI-eenheid,
+   bereik, stap, standaardwaarde, uitleg). Het parameterpaneel en de educatieve
+   "Parameters"-sectie worden hieruit gegenereerd.
+5. **Uitbreidbaarheid.** Een nieuwe simulatie = één model in `physics/`, één map in
+   `simulations/`, één entry in `registry.ts`. Een nieuwe discipline = één entry in `categories.ts`.
+
+## 4. Numerieke methoden en nauwkeurigheid
+
+| Simulatie        | Methode | Validatie |
+|------------------|---------|-----------|
+| Projectile (vacuüm) | Exact analytisch | — |
+| Projectile (drag)   | RK4, Δt ≤ 1 ms, lineaire interpolatie van het landingspunt | Δ vs. analytisch bij drag→0; eindsnelheid √(2mg/ρC_dA) |
+| Pendulum            | RK4 op niet-lineaire vergelijking, Δt ≤ T₀/1000 | Periode vs. T = 4√(L/g)·K(sin(θ₀/2)); energiebehoud |
+| SDOF                | RK4, Δt ≤ Tₙ/400, belastingsdiscontinuïteiten op het rooster | Vrije trilling (onder/kritisch/overgedempt), stapbelasting, stationaire harmonische amplitude |
+| Resonance           | Analytische stationaire respons + RK4 voor de transiënt | DAF-piek bij r = √(1−2ζ²) |
+
+Elke simulatie toont expliciet de **aannames**, of een resultaat **analytisch of numeriek** is,
+en **waarschuwingen** wanneer parameters buiten het geldige modelbereik vallen
+(bijv. kleine-hoekbenadering, compressibiliteit bij hoge snelheid, aliasing in de animatie).
+
+## 5. Fasering
+
+- **Fase 1 — Foundation (deze oplevering):** app-structuur, design system, sidebar-navigatie,
+  dashboard (zoeken, categorieën, uitgelicht, recent, favorieten), Simulation Library met alle
+  8 categorieën, herbruikbare 3-paneel simulatie-interface.
+- **Fase 2 — Eerste simulaties (deze oplevering):** Projectile Motion, Simple Pendulum,
+  SDOF System, Resonance Explorer — volledig met parameters, animatie, grafieken, berekeningen,
+  educatieve secties en tests.
+- **Fase 3:** MDOF (eigenwaardeprobleem K·φ = ω²M·φ via Jacobi), Euler-Bernoulli (analytische
+  eigenvormen + modale superpositie), Wave Propagation, Interference, Standing Waves, Collisions.
+- **Fase 4:** experimenten opslaan, parametersets vergelijken, grafiekexport, CSV-download,
+  delen via URL-gecodeerde parameters, eigen experimenten.
