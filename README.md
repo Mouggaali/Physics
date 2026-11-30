@@ -13,7 +13,7 @@ npm test         # physics validation tests (Vitest)
 npm run build    # type-check + production build
 ```
 
-## Simulations (phases 2 and 3)
+## Simulations (phases 2, 3 and 5)
 
 | Simulation | Model | Method | Validated against |
 |---|---|---|---|
@@ -27,6 +27,11 @@ npm run build    # type-check + production build
 | Wave Propagation | transverse and longitudinal harmonic waves, v = f·λ | analytical | translation at speed v; dispersion relation |
 | Wave Interference | 2–3 waves in 1-D, two-source pattern in 2-D | analytical | resultant amplitude; cancellation; standing wave from counter-propagating waves |
 | Standing Waves | string with fixed or free ends | analytical | fₙ formulas; node positions; sum of travelling waves |
+| Bernoulli Flow | venturi tube, continuity + Bernoulli, optional elevation | analytical | v₂ = v₁(D₁/D₂)²; Δp; constant total head; venturi-meter inversion |
+| Charged Particle in Fields | Lorentz force in uniform E and B | exact gyration + E×B drift, checked against the Boris pusher | Larmor radius; cyclotron period; drift E/B; m·dv/dt = q(E + v×B) |
+| Ideal Gas | 2-D hard-disc gas in a box | molecular dynamics with a cell list | energy conservation; pressure vs hard-disc equation of state; relaxation to Maxwell–Boltzmann |
+| Refraction & Lenses | Snell, Fresnel, dispersion; thin lens | analytical | critical and Brewster angles; R + T = 1; lens equation and magnification |
+| Orbital Mechanics | two-body problem around Earth, Moon, Mars or Jupiter | exact Kepler propagation (elliptic, parabolic, hyperbolic), checked against RK4 | circular and escape speed; Kepler's third law; conservation of ε and h; surface impact |
 
 ## Features (phase 4)
 

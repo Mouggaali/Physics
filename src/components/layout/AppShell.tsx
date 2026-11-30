@@ -71,10 +71,10 @@ function SidebarContent() {
       <div className="mt-auto rounded-xl border border-lab-border bg-lab-raised/60 p-3">
         <div className="flex items-center gap-2 text-xs font-medium text-lab-text">
           <FlaskConical size={14} className="text-accent" />
-          Build phase 4
+          Build phase 5
         </div>
         <p className="mt-1 text-[11px] leading-relaxed text-lab-muted">
-          10 validated simulations with sharing, saved experiments, comparison and export. Fluids, E&amp;M, thermo, optics and astro are next.
+          15 validated simulations across all 8 disciplines, with sharing, saved experiments, comparison and export.
         </p>
       </div>
     </div>

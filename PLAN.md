@@ -93,5 +93,13 @@ en **waarschuwingen** wanneer parameters buiten het geldige modelbereik vallen
 - **Fase 4 — Advanced features (opgeleverd):** parameters in de URL (delen),
   experimenten opslaan met notities (eigen experimenten), vergelijken met een referentieset
   (Δ% en overlay in grafieken), grafiekexport (PNG/SVG), snapshot van het canvas, CSV-download.
-- **Fase 5 — Nieuwe disciplines (volgende):** Fluid Mechanics, Electromagnetism,
-  Thermodynamics, Optics en Astrophysics (zie de geplande items in de registry).
+- **Fase 5 — Nieuwe disciplines (opgeleverd):** één gevalideerde simulatie per discipline:
+  - Fluid Mechanics — Bernoulli Flow (venturi, continuïteit + Bernoulli, cavitatie- en Mach-controle).
+  - Electromagnetism — Charged Particle in Fields (exacte gyratie + E×B-drift, Boris-pusher als controle).
+  - Thermodynamics — Ideal Gas (2D hard-disc moleculaire dynamica, druk via wandimpulsen,
+    relaxatie naar Maxwell–Boltzmann, vergelijking met de Henderson-toestandsvergelijking).
+  - Optics — Refraction & Lenses (Snell, Fresnel, dispersie, dunne lens).
+  - Astrophysics — Orbital Mechanics (exacte Kepler-propagatie, RK4-controle, inslagdetectie).
+- **Mogelijke vervolgstappen:** extra simulaties per discipline (bijv. RC-circuits, warmtegeleiding,
+  diffractie, drielichamenprobleem), een vergelijkingsweergave van meerdere opgeslagen experimenten
+  tegelijk, en een PWA/offline-modus.

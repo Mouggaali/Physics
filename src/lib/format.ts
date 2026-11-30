@@ -23,3 +23,23 @@ const SUP: Record<string, string> = { '-': '⁻', '0': '⁰', '1': '¹', '2': '�
 function superscript(n: number): string {
   return String(n).split('').map((c) => SUP[c] ?? c).join('');
 }
+
+const PREFIXES: [number, string][] = [
+  [1e9, 'G'],
+  [1e6, 'M'],
+  [1e3, 'k'],
+  [1, ''],
+  [1e-3, 'm'],
+  [1e-6, 'µ'],
+  [1e-9, 'n'],
+  [1e-12, 'p'],
+];
+
+/** Formats a value with an SI prefix, e.g. fmtSI(3.6e-8, 's') → "36.0 ns". */
+export function fmtSI(x: number, unit: string, digits = 3): string {
+  if (!Number.isFinite(x)) return fmt(x);
+  if (x === 0) return `0 ${unit}`;
+  const a = Math.abs(x);
+  const [f, pre] = PREFIXES.find(([v]) => a >= v * 0.9995) ?? PREFIXES[PREFIXES.length - 1];
+  return `${fmt(x / f, digits)} ${pre}${unit}`;
+}

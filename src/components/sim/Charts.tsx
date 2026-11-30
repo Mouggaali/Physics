@@ -91,8 +91,11 @@ export function TimeChart({
   reveal = true,
   extra,
   refRows,
+  timeUnit = 's',
 }: {
   rows: ChartRow[];
+  /** label of the time axis unit */
+  timeUnit?: string;
   /** reference solution (compare mode), drawn as faint dashed lines */
   refRows?: ChartRow[] | null;
   lines: LineSpec[];
@@ -116,11 +119,11 @@ export function TimeChart({
     <ResponsiveContainer width="100%" height={height}>
       <LineChart data={shown} margin={{ top: 6, right: 10, bottom: 0, left: 0 }}>
         <CartesianGrid stroke={C.grid} />
-        <XAxis dataKey="t" type="number" domain={[0, xMax]} {...axisProps} tickFormatter={fmtTick} unit=" s" allowDataOverflow />
+        <XAxis dataKey="t" type="number" domain={[0, xMax]} {...axisProps} tickFormatter={fmtTick} unit={` ${timeUnit}`} allowDataOverflow />
         <YAxis {...axisProps} width={52} domain={yDomain} tickFormatter={fmtTick} allowDataOverflow />
         <Tooltip
           {...tooltipStyle}
-          labelFormatter={(v: number) => `t = ${fmt(v, 4)} s`}
+          labelFormatter={(v: number) => `t = ${fmt(v, 4)} ${timeUnit}`}
           formatter={(v: number, name: string) => [`${fmt(v, 4)} ${unit}`, name]}
         />
         {lines.length > 1 && <Legend iconType="plainline" wrapperStyle={{ fontSize: 10.5, color: C.muted }} height={20} />}

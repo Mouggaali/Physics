@@ -2,9 +2,10 @@ import { Pause, Play, RotateCcw } from 'lucide-react';
 import type { SimClock } from '@/hooks/useSimClock';
 import { fmt } from '@/lib/format';
 
-const SPEEDS = [0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1, 2, 4];
+const SPEEDS = [0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1, 2, 4, 10, 25, 50, 100];
 
-export function PlaybackBar({ clock }: { clock: SimClock }) {
+/** `timeUnit` labels the simulation-time axis (s, min, ps, T_c, …). */
+export function PlaybackBar({ clock, timeUnit = 's' }: { clock: SimClock; timeUnit?: string }) {
   const { t, duration, playing, toggle, reset, seek, speed, setSpeed } = clock;
   const fill = duration > 0 ? (t / duration) * 100 : 0;
   return (
@@ -33,7 +34,7 @@ export function PlaybackBar({ clock }: { clock: SimClock }) {
         onChange={(e) => seek(Number(e.target.value))}
       />
       <div className="num w-[132px] text-right text-[11.5px] text-lab-muted">
-        <span className="text-lab-text">{fmt(t, 3).padStart(5)}</span> / {fmt(duration, 3)} s
+        <span className="text-lab-text">{fmt(t, 3).padStart(5)}</span> / {fmt(duration, 3)} {timeUnit}
       </div>
       <label className="flex items-center gap-1.5 text-[11px] text-lab-dim">
         Speed

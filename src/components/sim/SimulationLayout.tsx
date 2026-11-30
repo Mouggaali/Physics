@@ -38,6 +38,8 @@ export interface SimulationLayoutProps<P extends object> {
   reference: ReferenceState<P>;
   /** stats of the reference run, matched to `stats` by label */
   refStats?: Stat[] | null;
+  /** unit of the clock / time axis (default s) */
+  timeUnit?: string;
   /** data for the CSV download */
   exportCsv?: () => Omit<CsvData, 'meta'>;
 }
@@ -58,7 +60,7 @@ function HeaderButton({ onClick, children, title }: { onClick: () => void; child
  * Collapses to two columns (results below) and to a single column on phones.
  */
 export function SimulationLayout<P extends object>(props: SimulationLayoutProps<P>) {
-  const { simId, paramState, groups, clock, stage, stageControls, stageLegend, method, diagnostics, stats, charts, initialCharts, edu, reference, refStats, exportCsv } = props;
+  const { simId, paramState, groups, clock, stage, stageControls, stageLegend, method, diagnostics, stats, charts, initialCharts, edu, reference, refStats, exportCsv, timeUnit } = props;
   const meta = simById(simId)!;
   const cat = categoryById(meta.category)!;
   const [tab, setTab] = useState<'analysis' | 'experiments' | 'learn'>('analysis');
@@ -166,7 +168,7 @@ export function SimulationLayout<P extends object>(props: SimulationLayoutProps<
             </div>
             <div ref={stageRef} className="relative h-[clamp(280px,52vh,580px)] bg-[radial-gradient(ellipse_at_top,rgba(62,224,207,0.05),transparent_60%)]">{stage}</div>
             {stageLegend && <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-lab-border px-3 py-2 text-[11px] text-lab-muted">{stageLegend}</div>}
-            <PlaybackBar clock={clock} />
+            <PlaybackBar clock={clock} timeUnit={timeUnit} />
           </div>
           {diagnostics.length > 0 && <Diagnostics items={diagnostics} />}
         </section>
