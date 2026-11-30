@@ -64,6 +64,24 @@ export function SimThumb({ id, color }: { id: string; color: string }) {
         </>
       );
       break;
+    case 'heat-conduction':
+      content = (
+        <>
+          <defs>
+            <linearGradient id="thumb-heat" x1="0" x2="1" y1="0" y2="0">
+              <stop offset="0" stopColor="#f5b84b" />
+              <stop offset="0.45" stopColor="#ff7a93" />
+              <stop offset="1" stopColor="#5aa9ff" />
+            </linearGradient>
+          </defs>
+          <rect x="52" y="64" width="200" height="22" rx="3" fill="url(#thumb-heat)" opacity="0.85" />
+          <rect x="28" y="54" width="22" height="42" rx="3" fill="#f5b84b" opacity="0.9" />
+          <path d="M52 22 C110 26 150 40 252 52" {...stroke} />
+          <path d="M52 22 L252 22" stroke="#273244" strokeDasharray="3 4" />
+          <path d="M70 46 L100 46 M94 41 L100 46 L94 51" stroke="#f5b84b" strokeWidth="2" fill="none" />
+        </>
+      );
+      break;
     case 'mdof-system':
       content = (
         <>

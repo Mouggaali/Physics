@@ -31,6 +31,7 @@ npm run build    # type-check + production build
 | RC, RL & RLC Circuits | series circuits with DC switch-on, discharge or AC source | closed form (RC, RL); RK4 checked against the exact solution (RLC, via the mass–spring analogy) | time constants; v_L(0) = V; f₀ = 1/2π√LC; resonance current V₀/R and V_C = Q·V₀; energy balance |
 | Charged Particle in Fields | Lorentz force in uniform E and B | exact gyration + E×B drift, checked against the Boris pusher | Larmor radius; cyclotron period; drift E/B; m·dv/dt = q(E + v×B) |
 | Ideal Gas | 2-D hard-disc gas in a box | molecular dynamics with a cell list | energy conservation; pressure vs hard-disc equation of state; relaxation to Maxwell–Boltzmann |
+| Heat Conduction | 1-D rod, fixed / insulated / convective ends, seven materials | finite differences with explicit, Crank–Nicolson or implicit time stepping, checked against the exact eigenfunction series | series solution; steady profile and flux kΔT/L; explicit stability limit r ≤ ½; second-order convergence; discrete heat balance to round-off |
 | Refraction & Lenses | Snell, Fresnel, dispersion; thin lens | analytical | critical and Brewster angles; R + T = 1; lens equation and magnification |
 | Orbital Mechanics | two-body problem around Earth, Moon, Mars or Jupiter | exact Kepler propagation (elliptic, parabolic, hyperbolic), checked against RK4 | circular and escape speed; Kepler's third law; conservation of ε and h; surface impact |
 

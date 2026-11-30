@@ -105,5 +105,9 @@ en **waarschuwingen** wanneer parameters buiten het geldige modelbereik vallen
   - RC, RL & RLC Circuits (Electromagnetism): exacte eerste-orde-oplossingen, RLC via de
     massa-veer-analogie met RK4 en controle tegen de exacte oplossing; fasordiagram en
     frequentierespons voor AC.
-- **Mogelijke vervolgstappen:** extra simulaties per discipline (bijv. warmtegeleiding,
-  diffractie, drielichamenprobleem, buisstroming met wrijving) en een PWA/offline-modus.
+  - Heat Conduction (Thermodynamics): staaf met vaste, geïsoleerde of convectieve uiteinden;
+    eindige differenties met expliciet, Crank–Nicolson of impliciet tijdschema; controle tegen
+    de exacte eigenfunctiereeks, stabiliteitsgrens van het expliciete schema en sluitende
+    warmtebalans.
+- **Mogelijke vervolgstappen:** extra simulaties per discipline (bijv. diffractie,
+  drielichamenprobleem, buisstroming met wrijving, warmtegeleiding in 2D) en een PWA/offline-modus.

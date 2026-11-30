@@ -176,6 +176,16 @@ export const SIMULATIONS: SimulationMeta[] = [
     featured: true,
   },
   {
+    id: 'heat-conduction',
+    title: 'Heat Conduction',
+    category: 'thermodynamics',
+    summary: 'Transient heat flow in a rod: Fourier’s law, diffusion times, convective ends and the stability of finite-difference schemes.',
+    status: 'available',
+    level: 'Intermediate',
+    tags: ['diffusion', 'Fourier', 'finite differences', 'stability'],
+    component: lazy(() => import('./heat/HeatSim')),
+  },
+  {
     id: 'refraction',
     title: 'Refraction & Lenses',
     category: 'optics',
