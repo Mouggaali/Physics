@@ -6,8 +6,9 @@ import { SimCanvas, type DrawFn } from '@/components/sim/SimCanvas';
 import { LegendItem, SimulationLayout, StageToggle } from '@/components/sim/SimulationLayout';
 import { stat } from '@/components/sim/stat';
 import type { Stat } from '@/components/sim/types';
+import { refMeta } from '@/components/sim/types';
 import { useParamState } from '@/hooks/useParams';
-import { useReference } from '@/hooks/useReference';
+import { useReference, useRefRuns } from '@/hooks/useReference';
 import { useSimClock } from '@/hooks/useSimClock';
 import { fmt } from '@/lib/format';
 import { DEG, TWO_PI } from '@/physics/core/math';
@@ -60,13 +61,13 @@ export default function WaveInterferenceSim() {
   const p = useDeferredValue(ps.params);
   const reference = useReference<InterferenceParams>();
   const a = useMemo(() => analyseInterference(p), [p]);
-  const aRef = useMemo(() => (reference.ref ? analyseInterference(reference.ref.params) : null), [reference.ref]);
+  const refRuns = useRefRuns(reference, analyseInterference);
   const cs = useMemo(() => interferenceComponents(p), [p]);
   const clock = useSimClock(p.duration);
   const [show, setShow] = useState({ components: true, intensity: false });
   const xProbe = p.window / 2;
   const rows = useMemo(() => probeRows(p, xProbe), [p, xProbe]);
-  const refRows = useMemo(() => (reference.ref ? probeRows(reference.ref.params, reference.ref.params.window / 2) : null), [reference.ref]);
+  const refRows = useMemo(() => refRuns.map((r) => ({ ...refMeta(r), rows: probeRows(r.params, r.params.window / 2) })), [refRuns]);
   const is2d = p.mode === '2d';
 
   const draw: DrawFn = (ctx, w, h, t) => {
@@ -228,7 +229,7 @@ export default function WaveInterferenceSim() {
       method="analytical"
       diagnostics={a.diagnostics}
       stats={statsOf(a, p)}
-      refStats={aRef && reference.ref ? statsOf(aRef, reference.ref.params) : null}
+      refStats={refRuns.map((r) => ({ ...refMeta(r), stats: statsOf(r.res, r.params) }))}
       reference={reference}
       charts={charts}
       initialCharts={is2d ? ['screen'] : ['snapshot', 'probe', 'phasor']}

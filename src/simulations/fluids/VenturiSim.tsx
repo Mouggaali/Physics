@@ -6,8 +6,9 @@ import { SimCanvas, type DrawFn } from '@/components/sim/SimCanvas';
 import { LegendItem, SimulationLayout, StageToggle } from '@/components/sim/SimulationLayout';
 import { stat } from '@/components/sim/stat';
 import type { Stat } from '@/components/sim/types';
+import { refMeta } from '@/components/sim/types';
 import { useParamState } from '@/hooks/useParams';
-import { useReference } from '@/hooks/useReference';
+import { useReference, useRefRuns } from '@/hooks/useReference';
 import { useSimClock } from '@/hooks/useSimClock';
 import { fmt } from '@/lib/format';
 import { FLUIDS, P_ATM, TUBE_LENGTH, VENTURI_DEFAULTS, simulateVenturi, tracerPosition, venturiFlowRate, type VenturiParams, type VenturiResult } from '@/physics/fluids';
@@ -35,7 +36,7 @@ export default function VenturiSim() {
   const p = useDeferredValue(ps.params);
   const reference = useReference<VenturiParams>();
   const res = useMemo(() => simulateVenturi(p), [p]);
-  const resRef = useMemo(() => (reference.ref ? simulateVenturi(reference.ref.params) : null), [reference.ref]);
+  const refRuns = useRefRuns(reference, simulateVenturi);
   const clock = useSimClock(p.duration, true, 0.25);
   const [show, setShow] = useState({ pressure: true, manometers: true, tracers: true });
   const prof = res.profile;
@@ -142,20 +143,18 @@ export default function VenturiSim() {
       id: 'velocity',
       title: 'Velocity along the tube',
       subtitle: 'v(x) [m/s]',
-      deps: [res, resRef],
+      deps: [res, refRuns],
       render: (big) => {
-        const r = refXY(resRef, 'v');
-        return <XYChart height={big ? 280 : 170} xLabel="x" xUnit="m" yUnit="m/s" curves={[...(r ? [{ id: 'ref', label: 'reference', data: r, color: C.amber, dashed: true, opacity: 0.5, width: 1.2 }] : []), { id: 'v', label: 'v', data: xy(prof.v), color: C.amber, width: 2 }]} />;
+        return <XYChart height={big ? 280 : 170} xLabel="x" xUnit="m" yUnit="m/s" curves={[...refRuns.map((rr) => ({ id: rr.id, label: rr.name, data: refXY(rr.res, 'v')!, color: rr.color, dashed: true, width: 1.3 })), { id: 'v', label: 'v', data: xy(prof.v), color: C.amber, width: 2 }]} />;
       },
     },
     {
       id: 'pressure',
       title: 'Pressure along the tube',
       subtitle: 'p(x) [kPa, absolute]',
-      deps: [res, resRef],
+      deps: [res, refRuns],
       render: (big) => {
-        const r = refXY(resRef, 'p', 1e-3);
-        return <XYChart height={big ? 280 : 170} xLabel="x" xUnit="m" yUnit="kPa" curves={[...(r ? [{ id: 'ref', label: 'reference', data: r, color: C.blue, dashed: true, opacity: 0.5, width: 1.2 }] : []), { id: 'p', label: 'p', data: xy(prof.p, 1e-3), color: C.blue, width: 2 }]} />;
+        return <XYChart height={big ? 280 : 170} xLabel="x" xUnit="m" yUnit="kPa" curves={[...refRuns.map((rr) => ({ id: rr.id, label: rr.name, data: refXY(rr.res, 'p', 1e-3)!, color: rr.color, dashed: true, width: 1.3 })), { id: 'p', label: 'p', data: xy(prof.p, 1e-3), color: C.blue, width: 2 }]} />;
       },
     },
     {
@@ -197,7 +196,7 @@ export default function VenturiSim() {
       method="analytical"
       diagnostics={res.diagnostics}
       stats={statsOf(res, p)}
-      refStats={resRef && reference.ref ? statsOf(resRef, reference.ref.params) : null}
+      refStats={refRuns.map((r) => ({ ...refMeta(r), stats: statsOf(r.res, r.params) }))}
       reference={reference}
       charts={charts}
       initialCharts={['velocity', 'pressure', 'heads']}

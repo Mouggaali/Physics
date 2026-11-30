@@ -5,6 +5,7 @@ import { SimCanvas, type DrawFn } from '@/components/sim/SimCanvas';
 import { LegendItem, SimulationLayout } from '@/components/sim/SimulationLayout';
 import { stat } from '@/components/sim/stat';
 import type { Stat } from '@/components/sim/types';
+import { refMeta } from '@/components/sim/types';
 import { useParamState } from '@/hooks/useParams';
 import { useReference } from '@/hooks/useReference';
 import { useSimClock } from '@/hooks/useSimClock';
@@ -366,7 +367,7 @@ export default function OpticsSim() {
       method="analytical"
       diagnostics={diagnostics}
       stats={statsOf(p)}
-      refStats={reference.ref ? statsOf(reference.ref.params) : null}
+      refStats={reference.refs.map((r) => ({ ...refMeta(r), stats: statsOf(r.params) }))}
       reference={reference}
       charts={charts}
       initialCharts={p.mode === 'interface' ? ['snell', 'fresnel'] : ['lenseq', 'mag']}

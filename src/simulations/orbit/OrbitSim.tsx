@@ -5,8 +5,9 @@ import { SimCanvas, type DrawFn } from '@/components/sim/SimCanvas';
 import { LegendItem, SimulationLayout, StageToggle } from '@/components/sim/SimulationLayout';
 import { stat } from '@/components/sim/stat';
 import type { Stat } from '@/components/sim/types';
+import { refMeta } from '@/components/sim/types';
 import { useParamState } from '@/hooks/useParams';
-import { useReference } from '@/hooks/useReference';
+import { useReference, useRefRuns } from '@/hooks/useReference';
 import { useSimClock } from '@/hooks/useSimClock';
 import { seriesCsv } from '@/lib/export';
 import { fmt } from '@/lib/format';
@@ -47,12 +48,12 @@ export default function OrbitSim() {
   const p = useDeferredValue(ps.params);
   const reference = useReference<OrbitParams>();
   const res = useMemo(() => simulateOrbit(p), [p]);
-  const resRef = useMemo(() => (reference.ref ? simulateOrbit(reference.ref.params) : null), [reference.ref]);
+  const refRuns = useRefRuns(reference, simulateOrbit);
   const durMin = res.series.duration / 60;
   const clock = useSimClock(durMin, true, 10);
   const [show, setShow] = useState({ areas: false, vectors: true, apsides: true });
   const rows = useMemo(() => rowsOf(res), [res]);
-  const refRows = useMemo(() => (resRef ? rowsOf(resRef) : null), [resRef]);
+  const refRows = useMemo(() => refRuns.map((r) => ({ ...refMeta(r), rows: rowsOf(r.res) })), [refRuns]);
 
   const draw: DrawFn = (ctx, w, h, tMin) => {
     const t = tMin * 60;
@@ -242,7 +243,7 @@ export default function OrbitSim() {
       method="analytical"
       diagnostics={res.diagnostics}
       stats={statsOf(res)}
-      refStats={resRef ? statsOf(resRef) : null}
+      refStats={refRuns.map((r) => ({ ...refMeta(r), stats: statsOf(r.res) }))}
       reference={reference}
       charts={charts}
       initialCharts={['alt', 'speed', 'energy']}

@@ -14,8 +14,8 @@ import { ExperimentsPanel } from './ExperimentsPanel';
 import { LearnPanel } from './LearnPanel';
 import { ParamPanel } from './ParamPanel';
 import { PlaybackBar } from './PlaybackBar';
-import { Diagnostics, MethodBadge, StatGrid } from './Results';
-import type { EduContent, ParamGroup, Stat } from './types';
+import { ComparisonTable, Diagnostics, MethodBadge, StatGrid } from './Results';
+import type { EduContent, ParamGroup, RefStatSet, Stat } from './types';
 
 export interface SimulationLayoutProps<P extends object> {
   simId: string;
@@ -36,8 +36,8 @@ export interface SimulationLayoutProps<P extends object> {
   edu: EduContent<P>;
   /** pinned reference run (compare mode) */
   reference: ReferenceState<P>;
-  /** stats of the reference run, matched to `stats` by label */
-  refStats?: Stat[] | null;
+  /** stats of every comparison run, matched to `stats` by label */
+  refStats?: RefStatSet[] | null;
   /** unit of the clock / time axis (default s) */
   timeUnit?: string;
   /** data for the CSV download */
@@ -65,6 +65,7 @@ export function SimulationLayout<P extends object>(props: SimulationLayoutProps<
   const cat = categoryById(meta.category)!;
   const [tab, setTab] = useState<'analysis' | 'experiments' | 'learn'>('analysis');
   const [copied, setCopied] = useState(false);
+  const [resultView, setResultView] = useState<'table' | 'tiles'>('table');
   const stageRef = useRef<HTMLDivElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   // on phones the parameter panel starts collapsed so the simulation is visible first
@@ -191,18 +192,49 @@ export function SimulationLayout<P extends object>(props: SimulationLayoutProps<
           <div className="p-4">
             {tab === 'analysis' && (
               <div className="flex flex-col gap-4">
-                {reference.ref && (
-                  <div className="flex items-center justify-between gap-2 rounded-lg border border-signal-violet/30 bg-signal-violet/[0.07] px-3 py-2 text-[11.5px] text-signal-violet">
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <GitCompareArrows size={13} className="shrink-0" />
-                      <span className="truncate">Comparing with “{reference.ref.name}”</span>
-                    </span>
-                    <button aria-label="Stop comparing" onClick={reference.clear} className="grid h-5 w-5 place-items-center rounded hover:bg-lab-hover">
-                      <X size={12} />
-                    </button>
+                {reference.refs.length > 0 && (
+                  <div className="flex flex-col gap-2 rounded-lg border border-lab-border bg-lab-bg/50 p-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-1.5 text-[11.5px] text-lab-text">
+                        <GitCompareArrows size={13} className="text-signal-violet" />
+                        Comparing {reference.refs.length + 1} runs
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <Segmented
+                          size="sm"
+                          value={resultView}
+                          onChange={setResultView}
+                          options={[
+                            { value: 'table', label: 'Table' },
+                            { value: 'tiles', label: 'Tiles' },
+                          ]}
+                        />
+                        <button onClick={reference.clear} className="rounded px-1.5 py-1 text-[11px] text-lab-dim hover:bg-lab-hover hover:text-lab-text">
+                          Clear
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-lab-border px-2 py-0.5 text-[11px] text-lab-muted">
+                        <span className="h-2 w-2 rounded-full bg-accent" /> Current (solid)
+                      </span>
+                      {reference.refs.map((r) => (
+                        <span key={r.id} className="inline-flex max-w-[200px] items-center gap-1.5 rounded-full border border-lab-border py-0.5 pl-2 pr-1 text-[11px] text-lab-muted">
+                          <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: r.color }} />
+                          <span className="truncate" title={r.name}>{r.name}</span>
+                          <button aria-label={`Remove ${r.name} from comparison`} onClick={() => reference.remove(r.id)} className="grid h-4 w-4 shrink-0 place-items-center rounded-full hover:bg-lab-hover hover:text-lab-text">
+                            <X size={10} />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 )}
-                <StatGrid stats={stats} reference={reference.ref ? refStats : null} />
+                {reference.refs.length > 0 && refStats?.length && resultView === 'table' ? (
+                  <ComparisonTable stats={stats} refs={refStats} />
+                ) : (
+                  <StatGrid stats={stats} />
+                )}
                 <ChartDeck charts={charts} initial={initialCharts} columns={1} />
               </div>
             )}

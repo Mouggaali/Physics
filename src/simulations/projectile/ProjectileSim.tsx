@@ -4,8 +4,9 @@ import { arrow, drawGrid, fitView, hatch, text, type View } from '@/components/s
 import { SimCanvas, type DrawFn } from '@/components/sim/SimCanvas';
 import { LegendItem, SimulationLayout, StageToggle } from '@/components/sim/SimulationLayout';
 import type { Stat } from '@/components/sim/types';
+import { refMeta } from '@/components/sim/types';
 import { useParamState } from '@/hooks/useParams';
-import { useReference } from '@/hooks/useReference';
+import { useReference, useRefRuns } from '@/hooks/useReference';
 import { seriesCsv } from '@/lib/export';
 import { useSimClock } from '@/hooks/useSimClock';
 import { fmt } from '@/lib/format';
@@ -35,9 +36,8 @@ export default function ProjectileSim() {
   const res = useMemo(() => simulateProjectile(p), [p]);
   const vac = useMemo(() => (p.drag ? simulateProjectile({ ...p, drag: false }) : null), [p]);
   const reference = useReference<ProjectileParams>();
-  const refRes = useMemo(() => (reference.ref ? simulateProjectile(reference.ref.params) : null), [reference.ref]);
-  const refVac = useMemo(() => (reference.ref?.params.drag ? simulateProjectile({ ...reference.ref.params, drag: false }) : null), [reference.ref]);
-  const refRows = useMemo(() => (refRes ? toChartRows(refRes.series, ['y', 'vx', 'vy', 'speed'], 500) : null), [refRes]);
+  const refRuns = useRefRuns(reference, (q: ProjectileParams) => ({ run: simulateProjectile(q), vac: q.drag ? simulateProjectile({ ...q, drag: false }) : null }));
+  const refRows = useMemo(() => refRuns.map((r) => ({ ...refMeta(r), rows: toChartRows(r.res.run.series, ['y', 'vx', 'vy', 'speed'], 500) })), [refRuns]);
   const sweep = useMemo(() => rangeVsAngle(p, 1), [p]);
   const clock = useSimClock(res.flightTime);
   const [show, setShow] = useState({ velocity: true, components: false, accel: true, ghost: true });
@@ -146,7 +146,7 @@ export default function ProjectileSim() {
   };
   const stats = buildStats(res, p, vac);
 
-  const refStats = refRes && reference.ref ? buildStats(refRes, reference.ref.params, refVac) : null;
+  const refStats = refRuns.map((r) => ({ ...refMeta(r), stats: buildStats(r.res.run, r.params, r.res.vac) }));
 
   const bestAngle = sweep.reduce((a, b) => (b.range > a.range ? b : a));
   const charts: ChartDef[] = [

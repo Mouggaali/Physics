@@ -5,8 +5,9 @@ import { SimCanvas, type DrawFn } from '@/components/sim/SimCanvas';
 import { LegendItem, SimulationLayout, StageToggle } from '@/components/sim/SimulationLayout';
 import { stat } from '@/components/sim/stat';
 import type { Stat } from '@/components/sim/types';
+import { refMeta } from '@/components/sim/types';
 import { useParamState } from '@/hooks/useParams';
-import { useReference } from '@/hooks/useReference';
+import { useReference, useRefRuns } from '@/hooks/useReference';
 import { useSimClock } from '@/hooks/useSimClock';
 import { seriesCsv } from '@/lib/export';
 import { fmt } from '@/lib/format';
@@ -113,14 +114,14 @@ export default function CollisionSim() {
   const p = useDeferredValue(ps.params);
   const reference = useReference<CollisionParams>();
   const res = useMemo(() => simulateCollisions(p), [p]);
-  const resRef = useMemo(() => (reference.ref ? simulateCollisions(reference.ref.params) : null), [reference.ref]);
+  const refRuns = useRefRuns(reference, simulateCollisions);
   const clock = useSimClock(p.duration);
   const [show, setShow] = useState({ vectors: true, trails: true, cm: true });
   const n = res.n;
   const vKeys = Array.from({ length: n }, (_, i) => (p.mode === '1d' ? `vx${i}` : `v${i}`));
   const keKeys = Array.from({ length: n }, (_, i) => `ke${i}`);
   const rows = useMemo(() => toChartRows(res.series, [...vKeys, ...keKeys, 'px', 'py', 'ke'], 801), [res]); // eslint-disable-line react-hooks/exhaustive-deps
-  const refRows = useMemo(() => (resRef ? toChartRows(resRef.series, ['px', 'py', 'ke'], 801) : null), [resRef]);
+  const refRows = useMemo(() => refRuns.map((r) => ({ ...refMeta(r), rows: toChartRows(r.res.series, ['px', 'py', 'ke'], 801) })), [refRuns]);
   const vMax = useMemo(() => Math.max(...res.series.ch[vKeys[0]].map(Math.abs), ...vKeys.slice(1).flatMap((k) => Array.from(res.series.ch[k], Math.abs)), 0.1), [res]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const draw: DrawFn = (ctx, w, h, t) => {
@@ -305,7 +306,7 @@ export default function CollisionSim() {
       method="analytical"
       diagnostics={res.diagnostics}
       stats={statsOf(res, p)}
-      refStats={resRef && reference.ref ? statsOf(resRef, reference.ref.params) : null}
+      refStats={refRuns.map((r) => ({ ...refMeta(r), stats: statsOf(r.res, r.params) }))}
       reference={reference}
       charts={charts}
       initialCharts={['balance', 'velocity', 'energy']}

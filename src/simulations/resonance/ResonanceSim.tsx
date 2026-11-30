@@ -5,8 +5,9 @@ import { drawOscillator } from '@/components/sim/oscillator';
 import { SimCanvas, type DrawFn } from '@/components/sim/SimCanvas';
 import { LegendItem, SimulationLayout, StageToggle } from '@/components/sim/SimulationLayout';
 import type { Stat } from '@/components/sim/types';
+import { refMeta } from '@/components/sim/types';
 import { useParamState } from '@/hooks/useParams';
-import { useReference } from '@/hooks/useReference';
+import { useReference, useRefRuns } from '@/hooks/useReference';
 import { seriesCsv } from '@/lib/export';
 import { useSimClock } from '@/hooks/useSimClock';
 import { fmt } from '@/lib/format';
@@ -23,8 +24,8 @@ export default function ResonanceSim() {
   const res = useMemo(() => simulateResonance(p), [p]);
   const clock = useSimClock(p.duration);
   const reference = useReference<ResonanceParams>();
-  const refRes = useMemo(() => (reference.ref ? simulateResonance(reference.ref.params) : null), [reference.ref]);
-  const refRows = useMemo(() => (refRes ? toChartRows(refRes.sdof.series, ['x'], 900) : null), [refRes]);
+  const refRuns = useRefRuns(reference, simulateResonance);
+  const refRows = useMemo(() => refRuns.map((r) => ({ ...refMeta(r), rows: toChartRows(r.res.sdof.series, ['x'], 900) })), [refRuns]);
   const [show, setShow] = useState({ family: true, trace: true, envelope: true });
   const mp = res.modal;
   const fMax = Math.max(3 * mp.fN, p.forcingFreq * 1.15);
@@ -88,7 +89,7 @@ export default function ResonanceSim() {
   };
   const stats = buildStats(res, measured);
 
-  const refStats = refRes ? buildStats(refRes, NaN) : null;
+  const refStats = refRuns.map((r) => ({ ...refMeta(r), stats: buildStats(r.res, NaN) }));
 
   const familyCurves = (key: 'daf' | 'phaseDeg'): Curve[] =>
     show.family

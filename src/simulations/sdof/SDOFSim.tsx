@@ -4,8 +4,9 @@ import { drawOscillator } from '@/components/sim/oscillator';
 import { SimCanvas, type DrawFn } from '@/components/sim/SimCanvas';
 import { LegendItem, SimulationLayout, StageToggle } from '@/components/sim/SimulationLayout';
 import type { Stat } from '@/components/sim/types';
+import { refMeta } from '@/components/sim/types';
 import { useParamState } from '@/hooks/useParams';
-import { useReference } from '@/hooks/useReference';
+import { useReference, useRefRuns } from '@/hooks/useReference';
 import { seriesCsv } from '@/lib/export';
 import { useSimClock } from '@/hooks/useSimClock';
 import { fmt } from '@/lib/format';
@@ -22,8 +23,8 @@ export default function SDOFSim() {
   const res = useMemo(() => simulateSDOF(p), [p]);
   const clock = useSimClock(p.duration);
   const reference = useReference<SDOFParams>();
-  const refRes = useMemo(() => (reference.ref ? simulateSDOF(reference.ref.params) : null), [reference.ref]);
-  const refRows = useMemo(() => (refRes ? toChartRows(refRes.series, ['x', 'v', 'kinetic', 'potential'], 700) : null), [refRes]);
+  const refRuns = useRefRuns(reference, simulateSDOF);
+  const refRows = useMemo(() => refRuns.map((r) => ({ ...refMeta(r), rows: toChartRows(r.res.series, ['x', 'v', 'kinetic', 'potential'], 700) })), [refRuns]);
   const [show, setShow] = useState({ trace: true, force: true });
   const rows = useMemo(
     () =>
@@ -85,7 +86,7 @@ export default function SDOFSim() {
   };
   const stats = buildStats(res, p);
 
-  const refStats = refRes && reference.ref ? buildStats(refRes, reference.ref.params) : null;
+  const refStats = refRuns.map((r) => ({ ...refMeta(r), stats: buildStats(r.res, r.params) }));
   const dur = p.duration;
   const charts: ChartDef[] = [
     {

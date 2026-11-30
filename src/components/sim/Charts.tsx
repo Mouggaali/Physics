@@ -14,6 +14,7 @@ import {
   YAxis,
 } from 'recharts';
 import type { ChartRow } from '@/physics/core/series';
+import type { RefSeries } from './types';
 import { exportChart, slug } from '@/lib/export';
 import { fmt, fmtTick } from '@/lib/format';
 import { C } from '@/theme';
@@ -96,8 +97,8 @@ export function TimeChart({
   rows: ChartRow[];
   /** label of the time axis unit */
   timeUnit?: string;
-  /** reference solution (compare mode), drawn as faint dashed lines */
-  refRows?: ChartRow[] | null;
+  /** comparison runs, drawn as dashed lines in their own colour */
+  refRows?: RefSeries[] | null;
   lines: LineSpec[];
   t: number;
   duration: number;
@@ -109,12 +110,12 @@ export function TimeChart({
 }) {
   const keys = lines.map((l) => l.key);
   const yDomain = useMemo(
-    () => domainOf(refRows ? [...rows, ...refRows] : rows, keys, symmetric),
+    () => domainOf(refRows?.length ? [...rows, ...refRows.flatMap((r) => r.rows)] : rows, keys, symmetric),
     [rows, refRows, keys.join(), symmetric, duration], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const shown = useMemo(() => (reveal ? rows.slice(0, cutIndex(rows, t) + 1) : rows), [rows, t, reveal]);
   // with a reference run the time axis spans both solutions
-  const xMax = refRows?.length ? Math.max(duration, refRows[refRows.length - 1].t) : duration;
+  const xMax = refRows?.length ? Math.max(duration, ...refRows.map((r) => (r.rows.length ? r.rows[r.rows.length - 1].t : 0))) : duration;
   return (
     <ResponsiveContainer width="100%" height={height}>
       <LineChart data={shown} margin={{ top: 6, right: 10, bottom: 0, left: 0 }}>
@@ -128,22 +129,23 @@ export function TimeChart({
         />
         {lines.length > 1 && <Legend iconType="plainline" wrapperStyle={{ fontSize: 10.5, color: C.muted }} height={20} />}
         <ReferenceLine y={0} stroke={C.gridStrong} />
-        {refRows &&
-          lines.map((l) => (
+        {refRows?.flatMap((ref) =>
+          lines.map((l, li) => (
             <Line
-              key={`ref-${l.key}`}
-              data={refRows}
+              key={`${ref.id}-${l.key}`}
+              data={ref.rows}
               dataKey={l.key}
-              name={`${l.label} (ref)`}
-              stroke={l.color}
-              strokeOpacity={0.4}
-              strokeWidth={1.2}
-              strokeDasharray="2 3"
+              name={`${l.label} · ${ref.name}`}
+              stroke={ref.color}
+              strokeOpacity={0.8}
+              strokeWidth={1.3}
+              strokeDasharray={li === 0 ? '5 3' : '2 3'}
               dot={false}
               isAnimationActive={false}
               legendType="none"
             />
-          ))}
+          )),
+        )}
         {lines.map((l) => (
           <Line
             key={l.key}

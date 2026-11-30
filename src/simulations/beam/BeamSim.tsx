@@ -6,8 +6,9 @@ import { SimCanvas, type DrawFn } from '@/components/sim/SimCanvas';
 import { LegendItem, SimulationLayout, StageToggle } from '@/components/sim/SimulationLayout';
 import { stat } from '@/components/sim/stat';
 import type { Stat } from '@/components/sim/types';
+import { refMeta } from '@/components/sim/types';
 import { useParamState } from '@/hooks/useParams';
-import { useReference } from '@/hooks/useReference';
+import { useReference, useRefRuns } from '@/hooks/useReference';
 import { useSimClock } from '@/hooks/useSimClock';
 import { seriesCsv } from '@/lib/export';
 import { fmt } from '@/lib/format';
@@ -35,13 +36,13 @@ export default function BeamSim() {
   const p = useDeferredValue(ps.params);
   const reference = useReference<BeamParams>();
   const res = useMemo(() => simulateBeam(p), [p]);
-  const resRef = useMemo(() => (reference.ref ? simulateBeam(reference.ref.params) : null), [reference.ref]);
+  const refRuns = useRefRuns(reference, simulateBeam);
   const clock = useSimClock(p.duration, true, res.modes[0].freq > 20 ? 0.01 : res.modes[0].freq > 4 ? 0.05 : 0.25);
   const [view, setView] = useState<number>(0); // 0 = response, j>0 = mode j
   const N = res.modes.length;
   const toMm = (rows: ChartRow[]) => rows.map((r) => ({ ...r, w: r.w * 1000 }) as ChartRow);
   const rows = useMemo(() => toMm(toChartRows(res.series, ['w', 'F'], 1500)), [res]);
-  const refRows = useMemo(() => (resRef ? toMm(toChartRows(resRef.series, ['w'], 1500)) : null), [resRef]);
+  const refRows = useMemo(() => refRuns.map((r) => ({ ...refMeta(r), rows: toMm(toChartRows(r.res.series, ['w'], 1500)) })), [refRuns]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const draw: DrawFn = (ctx, w, h, t) => {
     const padX = 60;
@@ -249,7 +250,7 @@ export default function BeamSim() {
       method="analytical"
       diagnostics={res.diagnostics}
       stats={statsOf(res, p)}
-      refStats={resRef && reference.ref ? statsOf(resRef, reference.ref.params) : null}
+      refStats={refRuns.map((r) => ({ ...refMeta(r), stats: statsOf(r.res, r.params) }))}
       reference={reference}
       charts={charts}
       initialCharts={['probe', 'shapes', 'contrib']}

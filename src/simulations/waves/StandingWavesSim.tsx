@@ -6,8 +6,9 @@ import { SimCanvas, type DrawFn } from '@/components/sim/SimCanvas';
 import { LegendItem, SimulationLayout, StageToggle } from '@/components/sim/SimulationLayout';
 import { stat } from '@/components/sim/stat';
 import type { Stat } from '@/components/sim/types';
+import { refMeta } from '@/components/sim/types';
 import { useParamState } from '@/hooks/useParams';
-import { useReference } from '@/hooks/useReference';
+import { useReference, useRefRuns } from '@/hooks/useReference';
 import { useSimClock } from '@/hooks/useSimClock';
 import { fmt } from '@/lib/format';
 import type { ChartRow } from '@/physics/core/series';
@@ -44,11 +45,11 @@ export default function StandingWavesSim() {
   const p = useDeferredValue(ps.params);
   const reference = useReference<StandingParams>();
   const m = useMemo(() => standingMode(p), [p]);
-  const mRef = useMemo(() => (reference.ref ? standingMode(reference.ref.params) : null), [reference.ref]);
+  const refRuns = useRefRuns(reference, standingMode);
   const clock = useSimClock(p.duration, true, m.f > 8 ? 0.01 : m.f > 2 ? 0.1 : 1);
   const [show, setShow] = useState({ envelope: true, travelling: false, labels: true });
   const rows = useMemo(() => antinodeRows(m, p), [m, p]);
-  const refRows = useMemo(() => (mRef && reference.ref ? antinodeRows(mRef, reference.ref.params) : null), [mRef, reference.ref]);
+  const refRows = useMemo(() => refRuns.map((r) => ({ ...refMeta(r), rows: antinodeRows(r.res, r.params) })), [refRuns]);
 
   const draw: DrawFn = (ctx, w, h, t) => {
     const L = p.length;
@@ -202,7 +203,7 @@ export default function StandingWavesSim() {
       method="analytical"
       diagnostics={m.diagnostics}
       stats={statsOf(m, p)}
-      refStats={mRef && reference.ref ? statsOf(mRef, reference.ref.params) : null}
+      refStats={refRuns.map((r) => ({ ...refMeta(r), stats: statsOf(r.res, r.params) }))}
       reference={reference}
       charts={charts}
       initialCharts={['harmonics', 'antinode', 'spacetime']}

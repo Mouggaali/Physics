@@ -37,7 +37,7 @@ npm run build    # type-check + production build
 
 - **Share:** every parameter set is mirrored in the URL. *Share* copies a link that reproduces the exact set-up.
 - **Save experiments:** name a set-up and add notes or a hypothesis. Saved experiments appear in the simulation's *Experiments* tab and on the dashboard.
-- **Compare:** pin a parameter set, or a saved experiment, as the reference. Results show the reference value and the difference in %, and time charts overlay the reference as dashed lines.
+- **Compare:** pin up to four parameter sets or saved experiments (or use *Compare saved*). Each run gets its own colour: time charts overlay them as dashed lines, and a comparison table shows every result side by side with the difference in % relative to the current run.
 - **Export:** download charts as PNG or SVG, the stage as a PNG snapshot, and the simulated time series as CSV (with the parameters in the header).
 
 ## Architecture

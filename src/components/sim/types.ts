@@ -1,3 +1,4 @@
+import type { ChartRow } from '@/physics/core/series';
 import type { SolutionMethod } from '@/physics/core/validation';
 
 type Key<P> = keyof P & string;
@@ -68,3 +69,22 @@ export interface Stat {
   emphasis?: boolean;
   hint?: string;
 }
+
+/** Identity of a comparison run (reference). */
+export interface RefMeta {
+  id: string;
+  name: string;
+  color: string;
+}
+
+/** Chart rows of a comparison run, overlaid as dashed lines in its colour. */
+export interface RefSeries extends RefMeta {
+  rows: ChartRow[];
+}
+
+/** Result tiles of a comparison run, matched to the current stats by label. */
+export interface RefStatSet extends RefMeta {
+  stats: Stat[];
+}
+
+export const refMeta = (r: RefMeta): RefMeta => ({ id: r.id, name: r.name, color: r.color });

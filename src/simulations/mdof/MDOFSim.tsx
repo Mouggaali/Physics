@@ -5,8 +5,9 @@ import { SimCanvas, type DrawFn } from '@/components/sim/SimCanvas';
 import { LegendItem, SimulationLayout, StageToggle } from '@/components/sim/SimulationLayout';
 import { stat } from '@/components/sim/stat';
 import type { Stat } from '@/components/sim/types';
+import { refMeta } from '@/components/sim/types';
 import { useParamState } from '@/hooks/useParams';
-import { useReference } from '@/hooks/useReference';
+import { useReference, useRefRuns } from '@/hooks/useReference';
 import { useSimClock } from '@/hooks/useSimClock';
 import { fmt } from '@/lib/format';
 import { seriesCsv } from '@/lib/export';
@@ -60,14 +61,14 @@ export default function MDOFSim() {
   const p = useDeferredValue(ps.params);
   const reference = useReference<MDOFParams>();
   const res = useMemo(() => simulateMDOF(p), [p]);
-  const resRef = useMemo(() => (reference.ref ? simulateMDOF(reference.ref.params) : null), [reference.ref]);
+  const refRuns = useRefRuns(reference, simulateMDOF);
   const clock = useSimClock(p.duration);
   const [view, setView] = useState<'response' | 'modes'>('response');
   const n = res.n;
   const floorKeys = Array.from({ length: n }, (_, i) => `u${i}`);
   const modalKeys = Array.from({ length: n }, (_, j) => `q${j}`);
   const rows = useMemo(() => toChartRows(res.series, [...floorKeys, ...modalKeys, 'ag'], 700), [res]); // eslint-disable-line react-hooks/exhaustive-deps
-  const refRows = useMemo(() => (resRef ? toChartRows(resRef.series, Array.from({ length: resRef.n }, (_, i) => `u${i}`), 700) : null), [resRef]);
+  const refRows = useMemo(() => refRuns.map((r) => ({ ...refMeta(r), rows: toChartRows(r.res.series, Array.from({ length: r.res.n }, (_, i) => `u${i}`), 700) })), [refRuns]);
   const uMax = Math.max(...res.peak, 1e-9);
 
   const draw: DrawFn = (ctx, w, h, t) => {
@@ -171,7 +172,7 @@ export default function MDOFSim() {
       method="analytical"
       diagnostics={res.diagnostics}
       stats={statsOf(res)}
-      refStats={resRef ? statsOf(resRef) : null}
+      refStats={refRuns.map((r) => ({ ...refMeta(r), stats: statsOf(r.res) }))}
       reference={reference}
       charts={charts}
       initialCharts={['floors', 'shapes', 'freqs']}

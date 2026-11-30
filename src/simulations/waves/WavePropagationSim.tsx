@@ -6,8 +6,9 @@ import { SimCanvas, type DrawFn } from '@/components/sim/SimCanvas';
 import { LegendItem, SimulationLayout } from '@/components/sim/SimulationLayout';
 import { stat } from '@/components/sim/stat';
 import type { Stat } from '@/components/sim/types';
+import { refMeta } from '@/components/sim/types';
 import { useParamState } from '@/hooks/useParams';
-import { useReference } from '@/hooks/useReference';
+import { useReference, useRefRuns } from '@/hooks/useReference';
 import { useSimClock } from '@/hooks/useSimClock';
 import { fmt } from '@/lib/format';
 import type { ChartRow } from '@/physics/core/series';
@@ -42,12 +43,12 @@ export default function WavePropagationSim() {
   const p = useDeferredValue(ps.params);
   const reference = useReference<WaveParams>();
   const w = useMemo(() => resolveWave(p), [p]);
-  const wRef = useMemo(() => (reference.ref ? resolveWave(reference.ref.params) : null), [reference.ref]);
+  const refRuns = useRefRuns(reference, resolveWave);
   const clock = useSimClock(p.duration);
   const diagnostics = useMemo(() => waveDiagnostics(p, w), [p, w]);
   const xp = Math.min(p.probe, p.window);
   const rows = useMemo(() => probeRows(w, xp, p.duration), [w, xp, p.duration]);
-  const refRows = useMemo(() => (wRef && reference.ref ? probeRows(wRef, Math.min(reference.ref.params.probe, reference.ref.params.window), p.duration) : null), [wRef, reference.ref, p.duration]);
+  const refRows = useMemo(() => refRuns.map((r) => ({ ...refMeta(r), rows: probeRows(r.res, Math.min(r.params.probe, r.params.window), p.duration) })), [refRuns, p.duration]);
   const longitudinal = p.kind === 'longitudinal';
 
   const draw: DrawFn = (ctx, cw, ch, t) => {
@@ -198,7 +199,7 @@ export default function WavePropagationSim() {
   const heat = useCallback((x: number, tt: number) => waveDisplacement(w, x, tt) / Math.max(w.A, 1e-9), [w]);
   const tSpan = Math.min(p.duration, 5 * w.T);
   const stats = statsOf(w);
-  const refStats = wRef ? statsOf(wRef) : null;
+  const refStats = refRuns.map((r) => ({ ...refMeta(r), stats: statsOf(r.res) }));
 
   const charts: ChartDef[] = [
     {

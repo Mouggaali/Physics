@@ -6,8 +6,9 @@ import { SimCanvas, type DrawFn } from '@/components/sim/SimCanvas';
 import { LegendItem, SimulationLayout, StageToggle } from '@/components/sim/SimulationLayout';
 import { stat } from '@/components/sim/stat';
 import type { Stat } from '@/components/sim/types';
+import { refMeta } from '@/components/sim/types';
 import { useParamState } from '@/hooks/useParams';
-import { useReference } from '@/hooks/useReference';
+import { useReference, useRefRuns } from '@/hooks/useReference';
 import { useSimClock } from '@/hooks/useSimClock';
 import { seriesCsv } from '@/lib/export';
 import { fmt } from '@/lib/format';
@@ -37,11 +38,11 @@ export default function GasSim() {
   const p = useDeferredValue(ps.params);
   const reference = useReference<GasParams>();
   const res = useMemo(() => simulateGas(p), [p]);
-  const resRef = useMemo(() => (reference.ref ? simulateGas(reference.ref.params) : null), [reference.ref]);
+  const refRuns = useRefRuns(reference, simulateGas);
   const clock = useSimClock(res.effectiveDuration, true, 50);
   const [show, setShow] = useState({ colour: true, tracer: true });
   const rows = useMemo(() => toChartRows(res.series, ['P', 'kurt', 'coll'], 480), [res]);
-  const refRows = useMemo(() => (resRef ? toChartRows(resRef.series, ['P', 'kurt', 'coll'], 480) : null), [resRef]);
+  const refRows = useMemo(() => refRuns.map((r) => ({ ...refMeta(r), rows: toChartRows(r.res.series, ['P', 'kurt', 'coll'], 480) })), [refRuns]);
   const { N, L } = res;
 
   const frameAt = (t: number) => Math.min(res.frames - 1, Math.max(0, t / res.frameDt));
@@ -200,7 +201,7 @@ export default function GasSim() {
       method="numerical"
       diagnostics={res.diagnostics}
       stats={statsOf(res)}
-      refStats={resRef ? statsOf(resRef) : null}
+      refStats={refRuns.map((r) => ({ ...refMeta(r), stats: statsOf(r.res) }))}
       reference={reference}
       charts={charts}
       initialCharts={['hist', 'kurt', 'pressure']}

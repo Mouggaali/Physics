@@ -2,7 +2,7 @@ import { GitCompareArrows, Pin, Save, Trash2, Upload, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/primitives';
 import { sanitizeParams, type ParamState } from '@/hooks/useParams';
-import type { ReferenceState } from '@/hooks/useReference';
+import { MAX_REFS, type ReferenceState } from '@/hooks/useReference';
 import { deleteExperiment, saveExperiment, useUserData } from '@/store/userData';
 import type { NumberParam, ParamGroup } from './types';
 
@@ -50,6 +50,13 @@ export function ExperimentsPanel<P extends object>({
   const localRef = useRef<HTMLInputElement>(null);
   const inputRef = nameInputRef ?? localRef;
   const { params, defaults } = paramState;
+  const full = reference.refs.length >= MAX_REFS;
+
+  const compareAll = () => {
+    let added = false;
+    for (const e of mine) if (!reference.hasSource(e.id) && reference.add(e.name, { ...defaults, ...sanitizeParams(defaults, e.params) }, e.id)) added = true;
+    if (added) onCompare?.();
+  };
 
   const save = () => {
     const n = name.trim() || `Experiment ${mine.length + 1}`;
@@ -63,26 +70,47 @@ export function ExperimentsPanel<P extends object>({
   return (
     <div className="flex flex-col gap-5 text-[12.5px]">
       <section>
-        <div className="label-caps mb-2">Compare</div>
-        {reference.ref ? (
-          <div className="flex items-start justify-between gap-2 rounded-lg border border-signal-violet/30 bg-signal-violet/[0.07] p-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 font-medium text-signal-violet">
-                <GitCompareArrows size={13} /> Reference: {reference.ref.name}
-              </div>
-              <p className="mt-1 text-[11.5px] text-lab-muted">{describe(groups, defaults, reference.ref.params as Record<string, unknown>)}</p>
-              <p className="mt-1 text-[11px] text-lab-dim">Charts show the reference as faint dashed lines; results show the difference in %.</p>
-            </div>
-            <button aria-label="Stop comparing" onClick={reference.clear} className="grid h-6 w-6 shrink-0 place-items-center rounded text-lab-dim hover:bg-lab-hover hover:text-lab-text">
-              <X size={13} />
-            </button>
-          </div>
+        <div className="label-caps mb-2">
+          Compare ({reference.refs.length}/{MAX_REFS})
+        </div>
+        {reference.refs.length === 0 ? (
+          <p className="mb-2 text-lab-muted">
+            Pin the current parameters or pick saved experiments (up to {MAX_REFS}). Every run gets its own colour in the charts and a column in the comparison table.
+          </p>
         ) : (
-          <p className="mb-2 text-lab-muted">Pin the current parameters as a reference, then change parameters to compare both runs.</p>
+          <div className="mb-2 flex flex-col gap-1.5">
+            {reference.refs.map((r) => (
+              <div key={r.id} className="flex items-start justify-between gap-2 rounded-lg border border-lab-border bg-lab-bg/50 p-2.5">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 font-medium text-lab-text">
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: r.color }} />
+                    <span className="truncate">{r.name}</span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-lab-dim">{describe(groups, defaults, r.params as Record<string, unknown>)}</p>
+                </div>
+                <button aria-label={`Remove ${r.name} from comparison`} onClick={() => reference.remove(r.id)} className="grid h-6 w-6 shrink-0 place-items-center rounded text-lab-dim hover:bg-lab-hover hover:text-lab-text">
+                  <X size={13} />
+                </button>
+              </div>
+            ))}
+          </div>
         )}
-        <Button size="sm" className="mt-2" onClick={() => { reference.pin('Pinned set-up', { ...params }); onCompare?.(); }}>
-          <Pin size={12} /> Pin current as reference
-        </Button>
+        <div className="flex flex-wrap gap-1.5">
+          <Button size="sm" disabled={full} onClick={() => { if (reference.add(describe(groups, defaults, params as Record<string, unknown>), { ...params })) onCompare?.(); }}>
+            <Pin size={12} /> Pin current set-up
+          </Button>
+          {mine.length > 1 && (
+            <Button size="sm" disabled={full} onClick={compareAll} title={`Add saved experiments until ${MAX_REFS} runs are compared`}>
+              <GitCompareArrows size={12} /> Compare saved
+            </Button>
+          )}
+          {reference.refs.length > 0 && (
+            <Button size="sm" variant="ghost" onClick={reference.clear}>
+              Clear
+            </Button>
+          )}
+        </div>
+        {full && <p className="mt-1.5 text-[11px] text-lab-dim">Maximum of {MAX_REFS} comparison runs reached — remove one to add another.</p>}
       </section>
 
       <section>
@@ -137,9 +165,15 @@ export function ExperimentsPanel<P extends object>({
                   <Button size="sm" onClick={() => onLoad(p)}>
                     <Upload size={12} /> Load
                   </Button>
-                  <Button size="sm" onClick={() => { reference.pin(e.name, { ...defaults, ...p }); onCompare?.(); }}>
-                    <GitCompareArrows size={12} /> Compare
-                  </Button>
+                  {reference.hasSource(e.id) ? (
+                    <Button size="sm" onClick={() => reference.removeSource(e.id)}>
+                      <X size={12} /> Stop comparing
+                    </Button>
+                  ) : (
+                    <Button size="sm" disabled={full} onClick={() => { if (reference.add(e.name, { ...defaults, ...p }, e.id)) onCompare?.(); }}>
+                      <GitCompareArrows size={12} /> Compare
+                    </Button>
+                  )}
                 </div>
               </div>
             );

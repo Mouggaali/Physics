@@ -4,8 +4,9 @@ import { arrow, hatch, stackedBar, text } from '@/components/sim/drawing';
 import { SimCanvas, type DrawFn } from '@/components/sim/SimCanvas';
 import { LegendItem, SimulationLayout, StageToggle } from '@/components/sim/SimulationLayout';
 import type { Stat } from '@/components/sim/types';
+import { refMeta } from '@/components/sim/types';
 import { useParamState } from '@/hooks/useParams';
-import { useReference } from '@/hooks/useReference';
+import { useReference, useRefRuns } from '@/hooks/useReference';
 import { seriesCsv } from '@/lib/export';
 import { useSimClock } from '@/hooks/useSimClock';
 import { fmt } from '@/lib/format';
@@ -22,10 +23,10 @@ export default function PendulumSim() {
   const res = useMemo(() => simulatePendulum(p), [p]);
   const clock = useSimClock(p.duration);
   const reference = useReference<PendulumParams>();
-  const refRes = useMemo(() => (reference.ref ? simulatePendulum(reference.ref.params) : null), [reference.ref]);
+  const refRuns = useRefRuns(reference, simulatePendulum);
   const refRows = useMemo(
-    () => (refRes ? toChartRows(refRes.series, ['theta', 'omega', 'kinetic', 'potential', 'total'], 700).map((r): ChartRow => ({ ...r, thetaDeg: r.theta / DEG })) : null),
-    [refRes],
+    () => refRuns.map((run) => ({ ...refMeta(run), rows: toChartRows(run.res.series, ['theta', 'omega', 'kinetic', 'potential', 'total'], 700).map((r): ChartRow => ({ ...r, thetaDeg: r.theta / DEG })) })),
+    [refRuns],
   );
   const [show, setShow] = useState({ trail: true, vectors: true, energy: true });
 
@@ -172,7 +173,7 @@ export default function PendulumSim() {
   };
   const stats = buildStats(res);
 
-  const refStats = refRes ? buildStats(refRes) : null;
+  const refStats = refRuns.map((r) => ({ ...refMeta(r), stats: buildStats(r.res) }));
   const dur = p.duration;
   const charts: ChartDef[] = [
     {

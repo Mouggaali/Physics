@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, Calculator, Cpu, Info, OctagonAlert } from 'lucide-react';
 import type { Diagnostic, SolutionMethod } from '@/physics/core/validation';
 import { Tex } from '@/components/ui/Tex';
-import type { Stat } from './types';
+import type { RefStatSet, Stat } from './types';
 
 export function MethodBadge({ method, className }: { method: SolutionMethod; className?: string }) {
   const analytical = method === 'analytical';
@@ -63,6 +63,66 @@ export function StatGrid({ stats, reference }: { stats: Stat[]; reference?: Stat
           )}
         </div>
       ))}
+    </div>
+  );
+}
+
+/**
+ * Side-by-side table of the current run and up to four comparison runs.
+ * Δ is the difference of each comparison run relative to the current run.
+ */
+export function ComparisonTable({ stats, refs }: { stats: Stat[]; refs: RefStatSet[] }) {
+  const maps = refs.map((r) => new Map(r.stats.map((s) => [s.label, s])));
+  const rel = (ref?: number, cur?: number) => {
+    if (ref === undefined || cur === undefined || !Number.isFinite(ref) || !Number.isFinite(cur)) return null;
+    if (cur === 0) return ref === 0 ? '±0 %' : null;
+    const d = ((ref - cur) / Math.abs(cur)) * 100;
+    if (Math.abs(d) < 0.005) return '±0 %';
+    return `${d > 0 ? '+' : '−'}${Math.abs(d) < 10 ? Math.abs(d).toFixed(2) : Math.abs(d).toFixed(1)} %`;
+  };
+  return (
+    <div className="overflow-x-auto rounded-lg border border-lab-border">
+      <table className="w-full min-w-max border-collapse text-[11px]">
+        <thead>
+          <tr className="bg-lab-raised/70 text-left text-lab-muted">
+            <th className="sticky left-0 z-10 bg-lab-raised px-2.5 py-2 font-medium">Quantity</th>
+            <th className="px-2.5 py-2 font-medium">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-accent" /> Current
+              </span>
+            </th>
+            {refs.map((r) => (
+              <th key={r.id} className="px-2.5 py-2 font-medium">
+                <span className="inline-flex max-w-[140px] items-center gap-1.5 truncate" title={r.name}>
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: r.color }} />
+                  <span className="truncate">{r.name}</span>
+                </span>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {stats.map((s) => (
+            <tr key={s.label} className="border-t border-lab-border/70">
+              <td className="sticky left-0 z-10 bg-lab-panel px-2.5 py-1.5 text-lab-muted">
+                {s.label}
+                {s.unit && <span className="text-lab-dim"> [{s.unit}]</span>}
+              </td>
+              <td className="num px-2.5 py-1.5 text-lab-text">{s.value}</td>
+              {maps.map((m, i) => {
+                const r = m.get(s.label);
+                const d = rel(r?.num, s.num);
+                return (
+                  <td key={refs[i].id} className="num px-2.5 py-1.5 text-lab-text">
+                    {r ? r.value : '—'}
+                    {d && <span className="ml-1.5 text-[10px]" style={{ color: refs[i].color }}>{d}</span>}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

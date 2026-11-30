@@ -5,8 +5,9 @@ import { SimCanvas, type DrawFn } from '@/components/sim/SimCanvas';
 import { LegendItem, SimulationLayout, StageToggle } from '@/components/sim/SimulationLayout';
 import { stat } from '@/components/sim/stat';
 import type { Stat } from '@/components/sim/types';
+import { refMeta } from '@/components/sim/types';
 import { useParamState } from '@/hooks/useParams';
-import { useReference } from '@/hooks/useReference';
+import { useReference, useRefRuns } from '@/hooks/useReference';
 import { useSimClock } from '@/hooks/useSimClock';
 import { seriesCsv } from '@/lib/export';
 import { fmt, fmtSI } from '@/lib/format';
@@ -49,7 +50,7 @@ export default function FieldSim() {
   const p = useDeferredValue(ps.params);
   const reference = useReference<FieldParams>();
   const res = useMemo(() => simulateFields(p), [p]);
-  const resRef = useMemo(() => (reference.ref ? simulateFields(reference.ref.params) : null), [reference.ref]);
+  const refRuns = useRefRuns(reference, simulateFields);
   const tau = res.a.tau;
   const clock = useSimClock(p.periods, true, 0.5);
   const [show, setShow] = useState({ vectors: true, centre: true, field: true });
@@ -65,7 +66,7 @@ export default function FieldSim() {
   const rowsOf = (r: FieldResult, t0: number): ChartRow[] =>
     toChartRows(r.series, ['x', 'y', 'vx', 'vy', 'v', 'ke'], 900).map((row): ChartRow => ({ t: row.t / t0, x: row.x * lu.f, y: row.y * lu.f, vx: row.vx * vu.f, vy: row.vy * vu.f, v: row.v * vu.f, ke: row.ke }));
   const rows = useMemo(() => rowsOf(res, tau), [res, tau, lu.f, vu.f]); // eslint-disable-line react-hooks/exhaustive-deps
-  const refRows = useMemo(() => (resRef ? rowsOf(resRef, resRef.a.tau) : null), [resRef, lu.f, vu.f]); // eslint-disable-line react-hooks/exhaustive-deps
+  const refRows = useMemo(() => refRuns.map((r) => ({ ...refMeta(r), rows: rowsOf(r.res, r.res.a.tau) })), [refRuns, lu.f, vu.f]); // eslint-disable-line react-hooks/exhaustive-deps
   const qSign = PARTICLES[p.particle].q > 0;
 
   const draw: DrawFn = (ctx, w, h, tc) => {
@@ -234,7 +235,7 @@ export default function FieldSim() {
       method="analytical"
       diagnostics={res.diagnostics}
       stats={statsOf(res, p)}
-      refStats={resRef && reference.ref ? statsOf(resRef, reference.ref.params) : null}
+      refStats={refRuns.map((r) => ({ ...refMeta(r), stats: statsOf(r.res, r.params) }))}
       reference={reference}
       charts={charts}
       initialCharts={['pos', 'hodo', 'energy']}
