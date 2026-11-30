@@ -28,6 +28,7 @@ npm run build    # type-check + production build
 | Wave Interference | 2–3 waves in 1-D, two-source pattern in 2-D | analytical | resultant amplitude; cancellation; standing wave from counter-propagating waves |
 | Standing Waves | string with fixed or free ends | analytical | fₙ formulas; node positions; sum of travelling waves |
 | Bernoulli Flow | venturi tube, continuity + Bernoulli, optional elevation | analytical | v₂ = v₁(D₁/D₂)²; Δp; constant total head; venturi-meter inversion |
+| RC, RL & RLC Circuits | series circuits with DC switch-on, discharge or AC source | closed form (RC, RL); RK4 checked against the exact solution (RLC, via the mass–spring analogy) | time constants; v_L(0) = V; f₀ = 1/2π√LC; resonance current V₀/R and V_C = Q·V₀; energy balance |
 | Charged Particle in Fields | Lorentz force in uniform E and B | exact gyration + E×B drift, checked against the Boris pusher | Larmor radius; cyclotron period; drift E/B; m·dv/dt = q(E + v×B) |
 | Ideal Gas | 2-D hard-disc gas in a box | molecular dynamics with a cell list | energy conservation; pressure vs hard-disc equation of state; relaxation to Maxwell–Boltzmann |
 | Refraction & Lenses | Snell, Fresnel, dispersion; thin lens | analytical | critical and Brewster angles; R + T = 1; lens equation and magnification |

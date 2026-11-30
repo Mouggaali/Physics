@@ -144,6 +144,16 @@ export const SIMULATIONS: SimulationMeta[] = [
     component: lazy(() => import('./fluids/VenturiSim')),
   },
   {
+    id: 'rlc-circuit',
+    title: 'RC, RL & RLC Circuits',
+    category: 'electromagnetism',
+    summary: 'Charging, discharging and AC response of series circuits: time constants, ringing, impedance and series resonance.',
+    status: 'available',
+    level: 'Intermediate',
+    tags: ['circuits', 'impedance', 'resonance', 'time constant'],
+    component: lazy(() => import('./circuits/CircuitSim')),
+  },
+  {
     id: 'charged-particle',
     title: 'Charged Particle in Fields',
     category: 'electromagnetism',

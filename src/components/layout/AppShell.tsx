@@ -74,7 +74,7 @@ function SidebarContent() {
           Build phase 5
         </div>
         <p className="mt-1 text-[11px] leading-relaxed text-lab-muted">
-          15 validated simulations across all 8 disciplines, with sharing, saved experiments, comparison and export.
+          16 validated simulations across all 8 disciplines, with sharing, saved experiments, comparison and export.
         </p>
       </div>
     </div>

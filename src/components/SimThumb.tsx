@@ -52,6 +52,18 @@ export function SimThumb({ id, color }: { id: string; color: string }) {
           </>
         );
       break;
+    case 'rlc-circuit':
+      content = (
+        <>
+          <path d="M70 22 L230 22 L230 92 L70 92 Z" {...faint} strokeWidth={2} />
+          <path d="M95 22 L102 14 L112 30 L122 14 L132 30 L142 14 L149 22" stroke="#ff7a93" strokeWidth="2" fill="none" />
+          <path d="M165 22 a7 7 0 0 1 14 0 a7 7 0 0 1 14 0 a7 7 0 0 1 14 0" stroke="#a993ff" strokeWidth="2" fill="none" />
+          <path d="M218 52 L242 52 M218 62 L242 62" stroke={color} strokeWidth="3" />
+          <circle cx="70" cy="57" r="11" fill="#0d1117" stroke="#f5b84b" strokeWidth="2" />
+          <path d="M63 57 Q66.5 51 70 57 T77 57" stroke="#f5b84b" strokeWidth="1.6" fill="none" />
+        </>
+      );
+      break;
     case 'mdof-system':
       content = (
         <>

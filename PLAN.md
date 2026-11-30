@@ -100,6 +100,10 @@ en **waarschuwingen** wanneer parameters buiten het geldige modelbereik vallen
     relaxatie naar Maxwell–Boltzmann, vergelijking met de Henderson-toestandsvergelijking).
   - Optics — Refraction & Lenses (Snell, Fresnel, dispersie, dunne lens).
   - Astrophysics — Orbital Mechanics (exacte Kepler-propagatie, RK4-controle, inslagdetectie).
-- **Mogelijke vervolgstappen:** extra simulaties per discipline (bijv. RC-circuits, warmtegeleiding,
-  diffractie, drielichamenprobleem), een vergelijkingsweergave van meerdere opgeslagen experimenten
-  tegelijk, en een PWA/offline-modus.
+- **Uitbreiding na fase 5 (opgeleverd):**
+  - Vergelijkingsweergave: tot 4 runs tegelijk, vergelijkingstabel en gekleurde overlays.
+  - RC, RL & RLC Circuits (Electromagnetism): exacte eerste-orde-oplossingen, RLC via de
+    massa-veer-analogie met RK4 en controle tegen de exacte oplossing; fasordiagram en
+    frequentierespons voor AC.
+- **Mogelijke vervolgstappen:** extra simulaties per discipline (bijv. warmtegeleiding,
+  diffractie, drielichamenprobleem, buisstroming met wrijving) en een PWA/offline-modus.
