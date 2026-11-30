@@ -2,7 +2,7 @@ import { Pause, Play, RotateCcw } from 'lucide-react';
 import type { SimClock } from '@/hooks/useSimClock';
 import { fmt } from '@/lib/format';
 
-const SPEEDS = [0.1, 0.25, 0.5, 1, 2, 4];
+const SPEEDS = [0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1, 2, 4];
 
 export function PlaybackBar({ clock }: { clock: SimClock }) {
   const { t, duration, playing, toggle, reset, seek, speed, setSpeed } = clock;

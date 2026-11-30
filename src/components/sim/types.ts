@@ -59,6 +59,8 @@ export interface EduContent<P> {
 export interface Stat {
   label: string;
   value: string;
+  /** raw numeric value, used to show the difference with a reference run */
+  num?: number;
   unit?: string;
   /** LaTeX symbol shown before the label */
   symbol?: string;

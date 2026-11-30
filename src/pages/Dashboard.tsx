@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { ArrowRight, CheckCircle2, History, Search, Sigma, Star } from 'lucide-react';
+import { ArrowRight, CheckCircle2, FlaskConical, History, Search, Sigma, Star } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SimCard } from '@/components/SimCard';
@@ -19,7 +19,7 @@ function timeAgo(at: number) {
 
 export default function Dashboard() {
   const [query, setQuery] = useState('');
-  const { favorites, recent } = useUserData();
+  const { favorites, recent, saved } = useUserData();
   const results = useMemo(() => searchSimulations(query), [query]);
   const featured = SIMULATIONS.filter((s) => s.featured);
   const favSims = favorites.map(simById).filter(Boolean) as typeof SIMULATIONS;
@@ -141,6 +141,34 @@ export default function Dashboard() {
                 </div>
               </section>
             </div>
+
+            <section className="mt-8">
+              <SectionHeader title="My experiments" subtitle="Set-ups you saved from a simulation's Experiments tab — stored in this browser" />
+              {saved.length === 0 ? (
+                <p className="panel flex items-center gap-2 p-4 text-sm text-lab-muted">
+                  <FlaskConical size={14} className="text-accent" /> Use <span className="text-lab-text">Save</span> in any simulation to build your own experiments with notes.
+                </p>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {saved.slice(0, 9).map((e) => {
+                    const sim = simById(e.simId);
+                    if (!sim) return null;
+                    const q = new URLSearchParams(Object.entries(e.params).map(([k, v]) => [k, String(v)])).toString();
+                    return (
+                      <Link key={e.id} to={`/sim/${e.simId}?${q}`} className="panel group flex flex-col gap-1 p-4 transition-colors hover:border-lab-line">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate text-sm font-medium text-lab-text">{e.name}</span>
+                          <ArrowRight size={14} className="shrink-0 text-lab-dim group-hover:text-accent" />
+                        </div>
+                        <span className="text-[11.5px] text-accent">{sim.title}</span>
+                        {e.notes && <span className="line-clamp-2 text-[12px] text-lab-muted">{e.notes}</span>}
+                        <span className="text-[10.5px] text-lab-dim">{timeAgo(e.savedAt)}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
 
             <section className="mt-8">
               <SectionHeader title="Disciplines" subtitle="Browse the simulation library by category" />

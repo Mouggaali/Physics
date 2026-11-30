@@ -22,7 +22,16 @@ export function MethodBadge({ method, className }: { method: SolutionMethod; cla
   );
 }
 
-export function StatGrid({ stats }: { stats: Stat[] }) {
+function delta(cur?: number, ref?: number): string | null {
+  if (cur === undefined || ref === undefined || !Number.isFinite(cur) || !Number.isFinite(ref)) return null;
+  if (ref === 0) return cur === 0 ? '±0 %' : null;
+  const d = ((cur - ref) / Math.abs(ref)) * 100;
+  if (Math.abs(d) < 0.005) return '±0 %';
+  return `${d > 0 ? '+' : '−'}${Math.abs(d) < 10 ? Math.abs(d).toFixed(2) : Math.abs(d).toFixed(1)} %`;
+}
+
+export function StatGrid({ stats, reference }: { stats: Stat[]; reference?: Stat[] | null }) {
+  const refMap = new Map((reference ?? []).map((s) => [s.label, s]));
   return (
     <div className="grid grid-cols-2 gap-2">
       {stats.map((s) => (
@@ -46,6 +55,12 @@ export function StatGrid({ stats }: { stats: Stat[] }) {
             <span className={clsx('num text-[15px] font-medium', s.emphasis ? 'text-accent' : 'text-lab-text')}>{s.value}</span>
             {s.unit && <span className="text-[10.5px] text-lab-dim">{s.unit}</span>}
           </div>
+          {reference && refMap.has(s.label) && (
+            <div className="mt-1 flex items-baseline justify-between gap-1 border-t border-lab-border/70 pt-1 text-[10px] text-lab-dim">
+              <span className="num truncate">ref {refMap.get(s.label)!.value}</span>
+              {delta(s.num, refMap.get(s.label)!.num) && <span className="num text-signal-violet">{delta(s.num, refMap.get(s.label)!.num)}</span>}
+            </div>
+          )}
         </div>
       ))}
     </div>

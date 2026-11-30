@@ -5,10 +5,12 @@ import { SimCanvas, type DrawFn } from '@/components/sim/SimCanvas';
 import { LegendItem, SimulationLayout, StageToggle } from '@/components/sim/SimulationLayout';
 import type { Stat } from '@/components/sim/types';
 import { useParamState } from '@/hooks/useParams';
+import { useReference } from '@/hooks/useReference';
+import { seriesCsv } from '@/lib/export';
 import { useSimClock } from '@/hooks/useSimClock';
 import { fmt } from '@/lib/format';
 import { stateAt, toChartRows, type TimeSeries } from '@/physics/core/series';
-import { PROJECTILE_DEFAULTS, rangeVsAngle, simulateProjectile, type ProjectileChannel } from '@/physics/projectile';
+import { PROJECTILE_DEFAULTS, rangeVsAngle, simulateProjectile, type ProjectileChannel, type ProjectileParams, type ProjectileResult } from '@/physics/projectile';
 import { C } from '@/theme';
 import { PROJECTILE_EDU, PROJECTILE_GROUPS } from './content';
 
@@ -32,6 +34,10 @@ export default function ProjectileSim() {
   const p = useDeferredValue(ps.params);
   const res = useMemo(() => simulateProjectile(p), [p]);
   const vac = useMemo(() => (p.drag ? simulateProjectile({ ...p, drag: false }) : null), [p]);
+  const reference = useReference<ProjectileParams>();
+  const refRes = useMemo(() => (reference.ref ? simulateProjectile(reference.ref.params) : null), [reference.ref]);
+  const refVac = useMemo(() => (reference.ref?.params.drag ? simulateProjectile({ ...reference.ref.params, drag: false }) : null), [reference.ref]);
+  const refRows = useMemo(() => (refRes ? toChartRows(refRes.series, ['y', 'vx', 'vy', 'speed'], 500) : null), [refRes]);
   const sweep = useMemo(() => rangeVsAngle(p, 1), [p]);
   const clock = useSimClock(res.flightTime);
   const [show, setShow] = useState({ velocity: true, components: false, accel: true, ghost: true });
@@ -117,24 +123,30 @@ export default function ProjectileSim() {
     else text(ctx, hud, 14, 32, C.muted, 'left', 10);
   };
 
-  const pct = vac ? (1 - res.range / vac.range) * 100 : 0;
-  const m = res.method;
-  const stats: Stat[] = [
-    { label: 'Range', symbol: 'R', value: fmt(res.range, 4), unit: 'm', method: m, emphasis: true },
-    { label: 'Max height', symbol: 'H', value: fmt(res.maxHeight, 4), unit: 'm', method: m, emphasis: true },
-    { label: 'Flight time', symbol: 'T', value: fmt(res.flightTime, 4), unit: 's', method: m, emphasis: true },
-    { label: 'Time to apex', symbol: 't_H', value: fmt(res.apexTime, 4), unit: 's', method: m },
-    { label: 'Impact speed', symbol: 'v_T', value: fmt(res.impactSpeed, 4), unit: 'm/s', method: m },
-    { label: 'Impact angle', value: fmt(res.impactAngleDeg, 3), unit: '° below hor.', method: m },
-  ];
-  if (p.drag) {
-    stats.push(
-      { label: 'Terminal speed', symbol: 'v_t', value: fmt(res.terminalSpeed ?? NaN, 4), unit: 'm/s', method: 'analytical' },
-      { label: 'Range lost to drag', value: fmt(pct, 3), unit: '%', method: 'numerical', hint: 'Compared with the vacuum solution' },
-      { label: 'Drag constant', symbol: 'k', value: fmt(res.dragConstant, 3), unit: 'kg/m', method: 'analytical' },
-      { label: 'Reynolds (launch)', symbol: 'Re', value: fmt(res.reynolds ?? NaN, 3), method: 'analytical' },
-    );
-  }
+  const buildStats = (res: ProjectileResult, p: ProjectileParams, vac: ProjectileResult | null): Stat[] => {
+    const pct = vac ? (1 - res.range / vac.range) * 100 : 0;
+    const m = res.method;
+    const stats: Stat[] = [
+      { label: 'Range', symbol: 'R', num: res.range, value: fmt(res.range, 4), unit: 'm', method: m, emphasis: true },
+      { label: 'Max height', symbol: 'H', num: res.maxHeight, value: fmt(res.maxHeight, 4), unit: 'm', method: m, emphasis: true },
+      { label: 'Flight time', symbol: 'T', num: res.flightTime, value: fmt(res.flightTime, 4), unit: 's', method: m, emphasis: true },
+      { label: 'Time to apex', symbol: 't_H', num: res.apexTime, value: fmt(res.apexTime, 4), unit: 's', method: m },
+      { label: 'Impact speed', symbol: 'v_T', num: res.impactSpeed, value: fmt(res.impactSpeed, 4), unit: 'm/s', method: m },
+      { label: 'Impact angle', num: res.impactAngleDeg, value: fmt(res.impactAngleDeg, 3), unit: '° below hor.', method: m },
+    ];
+    if (p.drag) {
+      stats.push(
+        { label: 'Terminal speed', symbol: 'v_t', num: res.terminalSpeed ?? NaN, value: fmt(res.terminalSpeed ?? NaN, 4), unit: 'm/s', method: 'analytical' },
+        { label: 'Range lost to drag', num: pct, value: fmt(pct, 3), unit: '%', method: 'numerical', hint: 'Compared with the vacuum solution' },
+        { label: 'Drag constant', symbol: 'k', num: res.dragConstant, value: fmt(res.dragConstant, 3), unit: 'kg/m', method: 'analytical' },
+        { label: 'Reynolds (launch)', symbol: 'Re', num: res.reynolds ?? NaN, value: fmt(res.reynolds ?? NaN, 3), method: 'analytical' },
+      );
+    }
+    return stats;
+  };
+  const stats = buildStats(res, p, vac);
+
+  const refStats = refRes && reference.ref ? buildStats(refRes, reference.ref.params, refVac) : null;
 
   const bestAngle = sweep.reduce((a, b) => (b.range > a.range ? b : a));
   const charts: ChartDef[] = [
@@ -142,17 +154,18 @@ export default function ProjectileSim() {
       id: 'height',
       title: 'Height vs time',
       subtitle: 'y(t) [m]',
-      deps: [rows, clock.t, res.flightTime],
-      render: (big) => <TimeChart rows={rows} t={clock.t} duration={res.flightTime} unit="m" height={big ? 300 : 160} lines={[{ key: 'y', label: 'y', color: C.accent }]} />,
+      deps: [rows, refRows, clock.t, res.flightTime],
+      render: (big) => <TimeChart rows={rows} refRows={refRows} t={clock.t} duration={res.flightTime} unit="m" height={big ? 300 : 160} lines={[{ key: 'y', label: 'y', color: C.accent }]} />,
     },
     {
       id: 'velocity',
       title: 'Velocity vs time',
       subtitle: '|v|, vₓ, v_y [m/s]',
-      deps: [rows, clock.t, res.flightTime],
+      deps: [rows, refRows, clock.t, res.flightTime],
       render: (big) => (
         <TimeChart
           rows={rows}
+          refRows={refRows}
           t={clock.t}
           duration={res.flightTime}
           unit="m/s"
@@ -236,6 +249,9 @@ export default function ProjectileSim() {
       method={res.method}
       diagnostics={res.diagnostics}
       stats={stats}
+      refStats={refStats}
+      reference={reference}
+      exportCsv={() => seriesCsv(res.series, [{ key: 'x', label: 'x [m]' }, { key: 'y', label: 'y [m]' }, { key: 'vx', label: 'vx [m/s]' }, { key: 'vy', label: 'vy [m/s]' }, { key: 'ax', label: 'ax [m/s²]' }, { key: 'ay', label: 'ay [m/s²]' }, { key: 'speed', label: '|v| [m/s]' }])}
       charts={charts}
       initialCharts={['height', 'velocity', 'sweep']}
       edu={PROJECTILE_EDU}

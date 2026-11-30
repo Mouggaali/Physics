@@ -1,13 +1,16 @@
-import { ChevronRight, SlidersHorizontal } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { Camera, Check, ChevronRight, FileSpreadsheet, GitCompareArrows, Link2, Save, SlidersHorizontal, X } from 'lucide-react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { SimClock } from '@/hooks/useSimClock';
 import type { ParamState } from '@/hooks/useParams';
+import type { ReferenceState } from '@/hooks/useReference';
+import { downloadCsv, type CsvData } from '@/lib/export';
 import type { Diagnostic, SolutionMethod } from '@/physics/core/validation';
 import { categoryById } from '@/simulations/categories';
 import { simById } from '@/simulations/registry';
 import { Badge, FavoriteButton, Segmented } from '@/components/ui/primitives';
 import { ChartDeck, type ChartDef } from './Charts';
+import { ExperimentsPanel } from './ExperimentsPanel';
 import { LearnPanel } from './LearnPanel';
 import { ParamPanel } from './ParamPanel';
 import { PlaybackBar } from './PlaybackBar';
@@ -31,6 +34,20 @@ export interface SimulationLayoutProps<P extends object> {
   charts: ChartDef[];
   initialCharts?: string[];
   edu: EduContent<P>;
+  /** pinned reference run (compare mode) */
+  reference: ReferenceState<P>;
+  /** stats of the reference run, matched to `stats` by label */
+  refStats?: Stat[] | null;
+  /** data for the CSV download */
+  exportCsv?: () => Omit<CsvData, 'meta'>;
+}
+
+function HeaderButton({ onClick, children, title }: { onClick: () => void; children: ReactNode; title: string }) {
+  return (
+    <button onClick={onClick} title={title} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs text-lab-muted transition-colors hover:bg-lab-hover hover:text-lab-text">
+      {children}
+    </button>
+  );
 }
 
 /**
@@ -41,10 +58,13 @@ export interface SimulationLayoutProps<P extends object> {
  * Collapses to two columns (results below) and to a single column on phones.
  */
 export function SimulationLayout<P extends object>(props: SimulationLayoutProps<P>) {
-  const { simId, paramState, groups, clock, stage, stageControls, stageLegend, method, diagnostics, stats, charts, initialCharts, edu } = props;
+  const { simId, paramState, groups, clock, stage, stageControls, stageLegend, method, diagnostics, stats, charts, initialCharts, edu, reference, refStats, exportCsv } = props;
   const meta = simById(simId)!;
   const cat = categoryById(meta.category)!;
-  const [tab, setTab] = useState<'analysis' | 'learn'>('analysis');
+  const [tab, setTab] = useState<'analysis' | 'experiments' | 'learn'>('analysis');
+  const [copied, setCopied] = useState(false);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
   // on phones the parameter panel starts collapsed so the simulation is visible first
   const [paramsOpen, setParamsOpen] = useState(() => typeof window === 'undefined' || window.matchMedia('(min-width: 1024px)').matches);
 
@@ -53,6 +73,37 @@ export function SimulationLayout<P extends object>(props: SimulationLayoutProps<
     clock.reset();
     clock.play();
     setTab('analysis');
+  };
+
+  const share = async () => {
+    const url = window.location.href;
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      window.prompt('Copy this link', url);
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+
+  const csv = () => {
+    if (!exportCsv) return;
+    const data = exportCsv();
+    downloadCsv({ ...data, meta: { simulation: meta.title, method, exported: new Date().toISOString(), parameters: JSON.stringify(paramState.params) } }, `${simId}.csv`);
+  };
+
+  const snapshot = () => {
+    const canvas = stageRef.current?.querySelector('canvas');
+    if (!canvas) return;
+    const a = document.createElement('a');
+    a.href = canvas.toDataURL('image/png');
+    a.download = `${simId}-t${clock.tRef.current.toFixed(2)}s.png`;
+    a.click();
+  };
+
+  const openSave = () => {
+    setTab('experiments');
+    setTimeout(() => nameRef.current?.focus(), 50);
   };
 
   return (
@@ -71,7 +122,21 @@ export function SimulationLayout<P extends object>(props: SimulationLayoutProps<
             <MethodBadge method={method} />
           </div>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-0.5">
+          <HeaderButton onClick={share} title="Copy a link that reproduces this exact set-up">
+            {copied ? <Check size={14} className="text-accent" /> : <Link2 size={14} />} {copied ? 'Link copied' : 'Share'}
+          </HeaderButton>
+          <HeaderButton onClick={openSave} title="Save this set-up as an experiment">
+            <Save size={14} /> Save
+          </HeaderButton>
+          {exportCsv && (
+            <HeaderButton onClick={csv} title="Download the simulated time series as CSV">
+              <FileSpreadsheet size={14} /> CSV
+            </HeaderButton>
+          )}
+          <HeaderButton onClick={snapshot} title="Save the current frame as PNG">
+            <Camera size={14} /> <span className="hidden sm:inline">Snapshot</span>
+          </HeaderButton>
           <button
             onClick={() => setParamsOpen((o) => !o)}
             className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs text-lab-muted hover:bg-lab-hover hover:text-lab-text lg:hidden"
@@ -99,7 +164,7 @@ export function SimulationLayout<P extends object>(props: SimulationLayoutProps<
               </div>
               <div className="flex flex-wrap items-center gap-1">{stageControls}</div>
             </div>
-            <div className="relative h-[clamp(280px,52vh,580px)] bg-[radial-gradient(ellipse_at_top,rgba(62,224,207,0.05),transparent_60%)]">{stage}</div>
+            <div ref={stageRef} className="relative h-[clamp(280px,52vh,580px)] bg-[radial-gradient(ellipse_at_top,rgba(62,224,207,0.05),transparent_60%)]">{stage}</div>
             {stageLegend && <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-lab-border px-3 py-2 text-[11px] text-lab-muted">{stageLegend}</div>}
             <PlaybackBar clock={clock} />
           </div>
@@ -116,17 +181,46 @@ export function SimulationLayout<P extends object>(props: SimulationLayoutProps<
               onChange={setTab}
               options={[
                 { value: 'analysis', label: 'Analysis' },
+                { value: 'experiments', label: 'Experiments' },
                 { value: 'learn', label: 'Learn' },
               ]}
             />
           </div>
           <div className="p-4">
-            {tab === 'analysis' ? (
+            {tab === 'analysis' && (
               <div className="flex flex-col gap-4">
-                <StatGrid stats={stats} />
+                {reference.ref && (
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-signal-violet/30 bg-signal-violet/[0.07] px-3 py-2 text-[11.5px] text-signal-violet">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <GitCompareArrows size={13} className="shrink-0" />
+                      <span className="truncate">Comparing with “{reference.ref.name}”</span>
+                    </span>
+                    <button aria-label="Stop comparing" onClick={reference.clear} className="grid h-5 w-5 place-items-center rounded hover:bg-lab-hover">
+                      <X size={12} />
+                    </button>
+                  </div>
+                )}
+                <StatGrid stats={stats} reference={reference.ref ? refStats : null} />
                 <ChartDeck charts={charts} initial={initialCharts} columns={1} />
               </div>
-            ) : (
+            )}
+            {tab === 'experiments' && (
+              <ExperimentsPanel
+                simId={simId}
+                groups={groups}
+                paramState={paramState}
+                reference={reference}
+                nameInputRef={nameRef}
+                onCompare={() => setTab('analysis')}
+                onLoad={(p) => {
+                  paramState.apply(p);
+                  clock.reset();
+                  clock.play();
+                  setTab('analysis');
+                }}
+              />
+            )}
+            {tab === 'learn' && (
               <LearnPanel content={edu} groups={groups} onApplyPreset={applyPreset} />
             )}
           </div>

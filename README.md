@@ -13,18 +13,27 @@ npm test         # physics validation tests (Vitest)
 npm run build    # type-check + production build
 ```
 
-## What is implemented (phases 1 and 2)
-
-- **App shell:** a sidebar with all 8 disciplines, a dashboard (search, featured simulations, recent runs, favourites, categories), the simulation library and category pages.
-- **Reusable simulation interface:** a parameters panel, a canvas stage with play, pause, reset, a scrubber and speed control, and a results panel with stats, several selectable charts and a Learn section (Theory, Equations, Parameters, Experiments with one-click presets, Insights).
-- **Simulations:**
+## Simulations (phases 2 and 3)
 
 | Simulation | Model | Method | Validated against |
 |---|---|---|---|
-| Projectile Motion | point mass, optional quadratic drag | exact solution in vacuum, RK4 with drag | range, height and time formulas; drag → 0 limit; terminal speed; optimum angle |
-| Simple Pendulum | full non-linear equation, viscous damping | RK4 | small-angle period; elliptic-integral period (60°, 120°, 170°); energy balance |
-| SDOF System | `m·ẍ + c·ẋ + k·x = F(t)`: free, harmonic, impulse and step loads | RK4, compared with the exact solution at every step | all damping regimes; step overshoot; impulse; harmonic steady state; energy balance |
-| Resonance Explorer | harmonically driven SDOF | analytical frequency response, RK4 transient | DAF peak location and value; convergence of the time response to steady state |
+| Projectile Motion | point mass, optional quadratic drag | exact in vacuum, RK4 with drag | range/height/time formulas; drag → 0 limit; terminal speed; optimum angle |
+| Simple Pendulum | full non-linear equation, viscous damping | RK4 | small-angle period; elliptic-integral period; energy balance |
+| Collision Simulator | rigid carts (1-D) and discs (2-D), restitution e | exact, event-driven | closed-form 1-D velocities; Newton's cradle; 90° rule; momentum and energy |
+| SDOF System | `m·ẍ + c·ẋ + k·x = F(t)`: free, harmonic, impulse and step loads | RK4, compared with the exact solution at every step | all damping regimes; step overshoot; impulse; steady state; energy balance |
+| Resonance Explorer | harmonically driven SDOF | analytical frequency response, RK4 transient | DAF peak; convergence to steady state |
+| MDOF System | shear building / chain, 1–6 DOF, ground motion | Jacobi eigen-solver and exact modal superposition, checked against RK4 | 2-DOF eigenvalues; M-orthonormality; Σ effective mass = total mass |
+| Euler–Bernoulli Beam | simply supported, clamped–clamped, cantilever, clamped–pinned | exact mode shapes and modal responses, truncated to N modes | tabulated βL roots; boundary conditions; PL³/48EI and PL³/3EI |
+| Wave Propagation | transverse and longitudinal harmonic waves, v = f·λ | analytical | translation at speed v; dispersion relation |
+| Wave Interference | 2–3 waves in 1-D, two-source pattern in 2-D | analytical | resultant amplitude; cancellation; standing wave from counter-propagating waves |
+| Standing Waves | string with fixed or free ends | analytical | fₙ formulas; node positions; sum of travelling waves |
+
+## Features (phase 4)
+
+- **Share:** every parameter set is mirrored in the URL. *Share* copies a link that reproduces the exact set-up.
+- **Save experiments:** name a set-up and add notes or a hypothesis. Saved experiments appear in the simulation's *Experiments* tab and on the dashboard.
+- **Compare:** pin a parameter set, or a saved experiment, as the reference. Results show the reference value and the difference in %, and time charts overlay the reference as dashed lines.
+- **Export:** download charts as PNG or SVG, the stage as a PNG snapshot, and the simulated time series as CSV (with the parameters in the header).
 
 ## Architecture
 

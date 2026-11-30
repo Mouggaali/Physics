@@ -22,11 +22,11 @@ const UI_INTERVAL_MS = 100;
  * Animation clock that maps wall-clock time to simulation time.
  * Simulation time advances at `speed` × real time and stops at `duration`.
  */
-export function useSimClock(duration: number, autoplay = true): SimClock {
+export function useSimClock(duration: number, autoplay = true, initialSpeed = 1): SimClock {
   const tRef = useRef(0);
   const [t, setT] = useState(0);
   const [playing, setPlaying] = useState(autoplay);
-  const [speed, setSpeed] = useState(1);
+  const [speed, setSpeed] = useState(initialSpeed);
   const speedRef = useRef(speed);
   speedRef.current = speed;
   const durRef = useRef(duration);

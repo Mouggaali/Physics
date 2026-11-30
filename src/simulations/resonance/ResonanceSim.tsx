@@ -6,10 +6,12 @@ import { SimCanvas, type DrawFn } from '@/components/sim/SimCanvas';
 import { LegendItem, SimulationLayout, StageToggle } from '@/components/sim/SimulationLayout';
 import type { Stat } from '@/components/sim/types';
 import { useParamState } from '@/hooks/useParams';
+import { useReference } from '@/hooks/useReference';
+import { seriesCsv } from '@/lib/export';
 import { useSimClock } from '@/hooks/useSimClock';
 import { fmt } from '@/lib/format';
 import { maxAbs, sampleAt, toChartRows, type ChartRow } from '@/physics/core/series';
-import { RESONANCE_DEFAULTS, responseCurve, simulateResonance } from '@/physics/resonance';
+import { RESONANCE_DEFAULTS, responseCurve, simulateResonance, type ResonanceParams, type ResonanceResult } from '@/physics/resonance';
 import { C } from '@/theme';
 import { RESONANCE_EDU, RESONANCE_GROUPS } from './content';
 
@@ -20,6 +22,9 @@ export default function ResonanceSim() {
   const p = useDeferredValue(ps.params);
   const res = useMemo(() => simulateResonance(p), [p]);
   const clock = useSimClock(p.duration);
+  const reference = useReference<ResonanceParams>();
+  const refRes = useMemo(() => (reference.ref ? simulateResonance(reference.ref.params) : null), [reference.ref]);
+  const refRows = useMemo(() => (refRes ? toChartRows(refRes.sdof.series, ['x'], 900) : null), [refRes]);
   const [show, setShow] = useState({ family: true, trace: true, envelope: true });
   const mp = res.modal;
   const fMax = Math.max(3 * mp.fN, p.forcingFreq * 1.15);
@@ -63,20 +68,27 @@ export default function ResonanceSim() {
 
   const snap = () => ps.set('forcingFreq', Math.round((res.peakFreq || mp.fN) * 100) / 100);
 
-  const stats: Stat[] = [
-    { label: 'Natural frequency', symbol: 'f_n', value: fmt(mp.fN, 4), unit: 'Hz', method: 'analytical' },
-    { label: 'Frequency ratio', symbol: 'r', value: fmt(res.r, 4), method: 'analytical', emphasis: true },
-    { label: 'Amplification', symbol: 'DAF', value: fmt(res.daf, 4), method: 'analytical', emphasis: true },
-    { label: 'Phase lag', symbol: '\\varphi', value: fmt(res.phaseDeg, 4), unit: '°', method: 'analytical', emphasis: true },
-    { label: 'Steady-state amplitude', symbol: 'X', value: fmt(res.amplitude, 4), unit: 'm', method: 'analytical' },
-    { label: 'Amplitude, last cycle', symbol: 'X_{num}', value: Number.isNaN(measured) ? '—' : fmt(measured, 4), unit: 'm', method: 'numerical', hint: 'Max |x| over the last forcing period up to the playhead' },
-    { label: 'Peak frequency', symbol: 'f_{peak}', value: res.peakFreq > 0 ? fmt(res.peakFreq, 4) : 'none', unit: res.peakFreq > 0 ? 'Hz' : '', method: 'analytical' },
-    { label: 'Peak amplification', symbol: 'DAF_{max}', value: fmt(res.peakDaf, 4), method: 'analytical' },
-    { label: 'Quality factor', symbol: 'Q', value: fmt(res.quality, 4), method: 'analytical' },
-    { label: 'Bandwidth (−3 dB)', symbol: '\\Delta f', value: fmt(res.bandwidth, 3), unit: 'Hz', method: 'analytical' },
-    { label: 'Damping coefficient', symbol: 'c', value: fmt(res.damping, 4), unit: 'N·s/m', method: 'analytical' },
-    { label: 'Transient time const.', symbol: '\\tau', value: fmt(res.decayTime, 3), unit: 's', method: 'analytical' },
-  ];
+  const buildStats = (res: ResonanceResult, measured: number): Stat[] => {
+    const mp = res.modal;
+    const stats: Stat[] = [
+      { label: 'Natural frequency', symbol: 'f_n', num: mp.fN, value: fmt(mp.fN, 4), unit: 'Hz', method: 'analytical' },
+      { label: 'Frequency ratio', symbol: 'r', num: res.r, value: fmt(res.r, 4), method: 'analytical', emphasis: true },
+      { label: 'Amplification', symbol: 'DAF', num: res.daf, value: fmt(res.daf, 4), method: 'analytical', emphasis: true },
+      { label: 'Phase lag', symbol: '\\varphi', num: res.phaseDeg, value: fmt(res.phaseDeg, 4), unit: '°', method: 'analytical', emphasis: true },
+      { label: 'Steady-state amplitude', symbol: 'X', num: res.amplitude, value: fmt(res.amplitude, 4), unit: 'm', method: 'analytical' },
+      { label: 'Amplitude, last cycle', symbol: 'X_{num}', num: measured, value: Number.isNaN(measured) ? '—' : fmt(measured, 4), unit: 'm', method: 'numerical', hint: 'Max |x| over the last forcing period up to the playhead' },
+      { label: 'Peak frequency', symbol: 'f_{peak}', num: res.peakFreq, value: res.peakFreq > 0 ? fmt(res.peakFreq, 4) : 'none', unit: res.peakFreq > 0 ? 'Hz' : '', method: 'analytical' },
+      { label: 'Peak amplification', symbol: 'DAF_{max}', num: res.peakDaf, value: fmt(res.peakDaf, 4), method: 'analytical' },
+      { label: 'Quality factor', symbol: 'Q', num: res.quality, value: fmt(res.quality, 4), method: 'analytical' },
+      { label: 'Bandwidth (−3 dB)', symbol: '\\Delta f', num: res.bandwidth, value: fmt(res.bandwidth, 3), unit: 'Hz', method: 'analytical' },
+      { label: 'Damping coefficient', symbol: 'c', num: res.damping, value: fmt(res.damping, 4), unit: 'N·s/m', method: 'analytical' },
+      { label: 'Transient time const.', symbol: '\\tau', num: res.decayTime, value: fmt(res.decayTime, 3), unit: 's', method: 'analytical' },
+    ];
+    return stats;
+  };
+  const stats = buildStats(res, measured);
+
+  const refStats = refRes ? buildStats(refRes, NaN) : null;
 
   const familyCurves = (key: 'daf' | 'phaseDeg'): Curve[] =>
     show.family
@@ -144,10 +156,11 @@ export default function ResonanceSim() {
       id: 'time',
       title: 'Time response',
       subtitle: 'x(t) and F(t)/k [m] — build-up from rest',
-      deps: [rows, clock.t, p.duration],
+      deps: [rows, refRows, clock.t, p.duration],
       render: (big) => (
         <TimeChart
           rows={rows}
+          refRows={refRows}
           t={clock.t}
           duration={p.duration}
           unit="m"
@@ -171,6 +184,9 @@ export default function ResonanceSim() {
       method="analytical"
       diagnostics={res.diagnostics}
       stats={stats}
+      refStats={refStats}
+      reference={reference}
+      exportCsv={() => seriesCsv(res.sdof.series, [{ key: 'x', label: 'x [m]' }, { key: 'v', label: 'v [m/s]' }, { key: 'a', label: 'a [m/s²]' }, { key: 'F', label: 'F [N]' }])}
       charts={charts}
       initialCharts={['frf', 'phase', 'time']}
       edu={RESONANCE_EDU}

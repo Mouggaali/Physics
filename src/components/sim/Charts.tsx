@@ -1,6 +1,6 @@
 import clsx from 'clsx';
-import { Maximize2, Minimize2 } from 'lucide-react';
-import { memo, useMemo, useState, type ReactNode } from 'react';
+import { Download, Maximize2, Minimize2 } from 'lucide-react';
+import { memo, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   CartesianGrid,
   Legend,
@@ -14,6 +14,7 @@ import {
   YAxis,
 } from 'recharts';
 import type { ChartRow } from '@/physics/core/series';
+import { exportChart, slug } from '@/lib/export';
 import { fmt, fmtTick } from '@/lib/format';
 import { C } from '@/theme';
 
@@ -89,8 +90,11 @@ export function TimeChart({
   symmetric = false,
   reveal = true,
   extra,
+  refRows,
 }: {
   rows: ChartRow[];
+  /** reference solution (compare mode), drawn as faint dashed lines */
+  refRows?: ChartRow[] | null;
   lines: LineSpec[];
   t: number;
   duration: number;
@@ -101,13 +105,18 @@ export function TimeChart({
   extra?: ReactNode;
 }) {
   const keys = lines.map((l) => l.key);
-  const yDomain = useMemo(() => domainOf(rows, keys, symmetric), [rows, keys.join(), symmetric]); // eslint-disable-line react-hooks/exhaustive-deps
+  const yDomain = useMemo(
+    () => domainOf(refRows ? [...rows, ...refRows] : rows, keys, symmetric),
+    [rows, refRows, keys.join(), symmetric, duration], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const shown = useMemo(() => (reveal ? rows.slice(0, cutIndex(rows, t) + 1) : rows), [rows, t, reveal]);
+  // with a reference run the time axis spans both solutions
+  const xMax = refRows?.length ? Math.max(duration, refRows[refRows.length - 1].t) : duration;
   return (
     <ResponsiveContainer width="100%" height={height}>
       <LineChart data={shown} margin={{ top: 6, right: 10, bottom: 0, left: 0 }}>
         <CartesianGrid stroke={C.grid} />
-        <XAxis dataKey="t" type="number" domain={[0, duration]} {...axisProps} tickFormatter={fmtTick} unit=" s" allowDataOverflow />
+        <XAxis dataKey="t" type="number" domain={[0, xMax]} {...axisProps} tickFormatter={fmtTick} unit=" s" allowDataOverflow />
         <YAxis {...axisProps} width={52} domain={yDomain} tickFormatter={fmtTick} allowDataOverflow />
         <Tooltip
           {...tooltipStyle}
@@ -116,6 +125,22 @@ export function TimeChart({
         />
         {lines.length > 1 && <Legend iconType="plainline" wrapperStyle={{ fontSize: 10.5, color: C.muted }} height={20} />}
         <ReferenceLine y={0} stroke={C.gridStrong} />
+        {refRows &&
+          lines.map((l) => (
+            <Line
+              key={`ref-${l.key}`}
+              data={refRows}
+              dataKey={l.key}
+              name={`${l.label} (ref)`}
+              stroke={l.color}
+              strokeOpacity={0.4}
+              strokeWidth={1.2}
+              strokeDasharray="2 3"
+              dot={false}
+              isAnimationActive={false}
+              legendType="none"
+            />
+          ))}
         {lines.map((l) => (
           <Line
             key={l.key}
@@ -270,24 +295,45 @@ export function ChartDeck({ charts, initial, columns = 1 }: { charts: ChartDef[]
       </div>
       <div className={clsx('mt-3 grid gap-3', columns === 2 && 'md:grid-cols-2')}>
         {shown.map((c) => (
-          <div key={c.id} className={clsx('rounded-lg border border-lab-border bg-lab-bg/50 p-3', expanded === c.id && columns === 2 && 'md:col-span-2')}>
-            <div className="mb-1 flex items-start justify-between gap-2">
-              <div>
-                <div className="text-[12px] font-medium text-lab-text">{c.title}</div>
-                {c.subtitle && <div className="text-[10.5px] text-lab-dim">{c.subtitle}</div>}
-              </div>
-              <button
-                aria-label={expanded === c.id ? 'Collapse chart' : 'Expand chart'}
-                className="grid h-6 w-6 place-items-center rounded text-lab-dim hover:bg-lab-hover hover:text-lab-text"
-                onClick={() => setExpanded((e) => (e === c.id ? null : c.id))}
-              >
-                {expanded === c.id ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
-              </button>
-            </div>
-            <ChartBody render={c.render} expanded={expanded === c.id} deps={c.deps} />
-          </div>
+          <ChartCard key={c.id} chart={c} expanded={expanded === c.id} wide={expanded === c.id && columns === 2} onToggle={() => setExpanded((e) => (e === c.id ? null : c.id))} />
         ))}
         {shown.length === 0 && <p className="text-xs text-lab-dim">Select one or more charts above.</p>}
+      </div>
+    </div>
+  );
+}
+
+function ChartCard({ chart: c, expanded, wide, onToggle }: { chart: ChartDef; expanded: boolean; wide: boolean; onToggle: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [menu, setMenu] = useState(false);
+  const save = (format: 'png' | 'svg') => {
+    setMenu(false);
+    if (ref.current) void exportChart(ref.current, slug(c.title), format);
+  };
+  return (
+    <div className={clsx('rounded-lg border border-lab-border bg-lab-bg/50 p-3', wide && 'md:col-span-2')}>
+      <div className="mb-1 flex items-start justify-between gap-2">
+        <div>
+          <div className="text-[12px] font-medium text-lab-text">{c.title}</div>
+          {c.subtitle && <div className="text-[10.5px] text-lab-dim">{c.subtitle}</div>}
+        </div>
+        <div className="relative flex shrink-0 items-center">
+          <button aria-label="Download chart" aria-expanded={menu} className="grid h-6 w-6 place-items-center rounded text-lab-dim hover:bg-lab-hover hover:text-lab-text" onClick={() => setMenu((m) => !m)}>
+            <Download size={12} />
+          </button>
+          {menu && (
+            <div className="absolute right-0 top-7 z-20 flex flex-col overflow-hidden rounded-md border border-lab-line bg-lab-raised text-[11px] shadow-panel">
+              <button className="px-3 py-1.5 text-left text-lab-muted hover:bg-lab-hover hover:text-lab-text" onClick={() => save('png')}>PNG</button>
+              <button className="px-3 py-1.5 text-left text-lab-muted hover:bg-lab-hover hover:text-lab-text" onClick={() => save('svg')}>SVG</button>
+            </div>
+          )}
+          <button aria-label={expanded ? 'Collapse chart' : 'Expand chart'} className="grid h-6 w-6 place-items-center rounded text-lab-dim hover:bg-lab-hover hover:text-lab-text" onClick={onToggle}>
+            {expanded ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
+          </button>
+        </div>
+      </div>
+      <div ref={ref}>
+        <ChartBody render={c.render} expanded={expanded} deps={c.deps} />
       </div>
     </div>
   );

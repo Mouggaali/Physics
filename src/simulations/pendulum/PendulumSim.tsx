@@ -5,11 +5,13 @@ import { SimCanvas, type DrawFn } from '@/components/sim/SimCanvas';
 import { LegendItem, SimulationLayout, StageToggle } from '@/components/sim/SimulationLayout';
 import type { Stat } from '@/components/sim/types';
 import { useParamState } from '@/hooks/useParams';
+import { useReference } from '@/hooks/useReference';
+import { seriesCsv } from '@/lib/export';
 import { useSimClock } from '@/hooks/useSimClock';
 import { fmt } from '@/lib/format';
 import { DEG, wrapAngle } from '@/physics/core/math';
 import { sampleAt, stateAt, toChartRows, type ChartRow } from '@/physics/core/series';
-import { PENDULUM_DEFAULTS, simulatePendulum } from '@/physics/pendulum';
+import { PENDULUM_DEFAULTS, simulatePendulum, type PendulumParams, type PendulumResult } from '@/physics/pendulum';
 import { freeResponse, modalProperties } from '@/physics/sdof';
 import { C } from '@/theme';
 import { PENDULUM_EDU, PENDULUM_GROUPS } from './content';
@@ -19,6 +21,12 @@ export default function PendulumSim() {
   const p = useDeferredValue(ps.params);
   const res = useMemo(() => simulatePendulum(p), [p]);
   const clock = useSimClock(p.duration);
+  const reference = useReference<PendulumParams>();
+  const refRes = useMemo(() => (reference.ref ? simulatePendulum(reference.ref.params) : null), [reference.ref]);
+  const refRows = useMemo(
+    () => (refRes ? toChartRows(refRes.series, ['theta', 'omega', 'kinetic', 'potential', 'total'], 700).map((r): ChartRow => ({ ...r, thetaDeg: r.theta / DEG })) : null),
+    [refRes],
+  );
   const [show, setShow] = useState({ trail: true, vectors: true, energy: true });
 
   const rows = useMemo(() => {
@@ -147,28 +155,33 @@ export default function PendulumSim() {
     text(ctx, `t  ${fmt(t, 3)} s     θ̇  ${fmt(st.omega, 3)} rad/s`, 14, 16, C.muted);
   };
 
-  const stats: Stat[] = [
-    { label: 'Small-angle period', symbol: 'T_0', value: fmt(res.periodSmall, 5), unit: 's', method: 'analytical' },
-    { label: 'Exact period', symbol: 'T', value: Number.isNaN(res.periodExact) ? '—' : fmt(res.periodExact, 5), unit: 's', method: 'analytical', emphasis: true, hint: 'Elliptic-integral solution for release from rest, no damping' },
-    { label: 'Measured, 1st cycle', symbol: 'T_{num}', value: Number.isNaN(res.periodMeasured) ? '—' : fmt(res.periodMeasured, 5), unit: 's', method: 'numerical', emphasis: true },
-    { label: 'Period ratio', symbol: 'T/T_0', value: Number.isNaN(res.periodExact) ? '—' : fmt(res.periodExact / res.periodSmall, 4), method: 'analytical' },
-    { label: 'Natural frequency', symbol: '\\omega_0', value: fmt(res.omegaSmall, 4), unit: 'rad/s', method: 'analytical' },
-    { label: 'Damping ratio', symbol: '\\zeta', value: fmt(res.zeta, 3), method: 'analytical' },
-    { label: 'Quality factor', symbol: 'Q', value: fmt(res.qualityFactor, 3), method: 'analytical' },
-    { label: 'Initial energy', symbol: 'E_0', value: fmt(res.initialEnergy, 4), unit: 'J', method: 'analytical' },
-    { label: 'Energy balance error', value: fmt(res.energyError * 100, 2), unit: '%', method: 'numerical', hint: 'max |E + E_diss − E₀| / E₀ — numerical quality indicator' },
-    { label: 'Time step', symbol: '\\Delta t', value: fmt(res.timeStep * 1000, 3), unit: 'ms', method: 'numerical' },
-  ];
+  const buildStats = (res: PendulumResult): Stat[] => {
+    const stats: Stat[] = [
+      { label: 'Small-angle period', symbol: 'T_0', num: res.periodSmall, value: fmt(res.periodSmall, 5), unit: 's', method: 'analytical' },
+      { label: 'Exact period', symbol: 'T', num: res.periodExact, value: Number.isNaN(res.periodExact) ? '—' : fmt(res.periodExact, 5), unit: 's', method: 'analytical', emphasis: true, hint: 'Elliptic-integral solution for release from rest, no damping' },
+      { label: 'Measured, 1st cycle', symbol: 'T_{num}', num: res.periodMeasured, value: Number.isNaN(res.periodMeasured) ? '—' : fmt(res.periodMeasured, 5), unit: 's', method: 'numerical', emphasis: true },
+      { label: 'Period ratio', symbol: 'T/T_0', num: res.periodExact / res.periodSmall, value: Number.isNaN(res.periodExact) ? '—' : fmt(res.periodExact / res.periodSmall, 4), method: 'analytical' },
+      { label: 'Natural frequency', symbol: '\\omega_0', num: res.omegaSmall, value: fmt(res.omegaSmall, 4), unit: 'rad/s', method: 'analytical' },
+      { label: 'Damping ratio', symbol: '\\zeta', num: res.zeta, value: fmt(res.zeta, 3), method: 'analytical' },
+      { label: 'Quality factor', symbol: 'Q', num: res.qualityFactor, value: fmt(res.qualityFactor, 3), method: 'analytical' },
+      { label: 'Initial energy', symbol: 'E_0', num: res.initialEnergy, value: fmt(res.initialEnergy, 4), unit: 'J', method: 'analytical' },
+      { label: 'Energy balance error', num: res.energyError * 100, value: fmt(res.energyError * 100, 2), unit: '%', method: 'numerical', hint: 'max |E + E_diss − E₀| / E₀ — numerical quality indicator' },
+      { label: 'Time step', symbol: '\\Delta t', num: res.timeStep * 1000, value: fmt(res.timeStep * 1000, 3), unit: 'ms', method: 'numerical' },
+    ];
+    return stats;
+  };
+  const stats = buildStats(res);
 
+  const refStats = refRes ? buildStats(refRes) : null;
   const dur = p.duration;
   const charts: ChartDef[] = [
     {
       id: 'angle',
       title: 'Angle vs time',
       subtitle: 'θ(t) [°] — dashed: small-angle solution',
-      deps: [rows, clock.t, dur],
+      deps: [rows, refRows, clock.t, dur],
       render: (big) => (
-        <TimeChart rows={rows} t={clock.t} duration={dur} unit="°" symmetric height={big ? 300 : 170} lines={[{ key: 'thetaDeg', label: 'non-linear', color: C.accent }, { key: 'linearDeg', label: 'small-angle', color: C.dim, dashed: true, width: 1.2 }]} />
+        <TimeChart rows={rows} refRows={refRows} t={clock.t} duration={dur} unit="°" symmetric height={big ? 300 : 170} lines={[{ key: 'thetaDeg', label: 'non-linear', color: C.accent }, { key: 'linearDeg', label: 'small-angle', color: C.dim, dashed: true, width: 1.2 }]} />
       ),
     },
     {
@@ -233,6 +246,9 @@ export default function PendulumSim() {
       method="numerical"
       diagnostics={res.diagnostics}
       stats={stats}
+      refStats={refStats}
+      reference={reference}
+      exportCsv={() => seriesCsv(res.series, [{ key: 'theta', label: 'theta [rad]' }, { key: 'omega', label: 'omega [rad/s]' }, { key: 'alpha', label: 'alpha [rad/s²]' }, { key: 'kinetic', label: 'Ek [J]' }, { key: 'potential', label: 'Ep [J]' }, { key: 'total', label: 'E [J]' }, { key: 'dissipated', label: 'E_diss [J]' }])}
       charts={charts}
       initialCharts={['angle', 'phase', 'energy']}
       edu={PENDULUM_EDU}

@@ -5,10 +5,12 @@ import { SimCanvas, type DrawFn } from '@/components/sim/SimCanvas';
 import { LegendItem, SimulationLayout, StageToggle } from '@/components/sim/SimulationLayout';
 import type { Stat } from '@/components/sim/types';
 import { useParamState } from '@/hooks/useParams';
+import { useReference } from '@/hooks/useReference';
+import { seriesCsv } from '@/lib/export';
 import { useSimClock } from '@/hooks/useSimClock';
 import { fmt } from '@/lib/format';
 import { maxAbs, sampleAt, toChartRows, type ChartRow } from '@/physics/core/series';
-import { SDOF_DEFAULTS, simulateSDOF } from '@/physics/sdof';
+import { SDOF_DEFAULTS, simulateSDOF, type SDOFParams, type SDOFResult } from '@/physics/sdof';
 import { C } from '@/theme';
 import { SDOF_EDU, SDOF_GROUPS } from './content';
 
@@ -19,6 +21,9 @@ export default function SDOFSim() {
   const p = useDeferredValue(ps.params);
   const res = useMemo(() => simulateSDOF(p), [p]);
   const clock = useSimClock(p.duration);
+  const reference = useReference<SDOFParams>();
+  const refRes = useMemo(() => (reference.ref ? simulateSDOF(reference.ref.params) : null), [reference.ref]);
+  const refRows = useMemo(() => (refRes ? toChartRows(refRes.series, ['x', 'v', 'kinetic', 'potential'], 700) : null), [refRes]);
   const [show, setShow] = useState({ trace: true, force: true });
   const rows = useMemo(
     () =>
@@ -48,41 +53,47 @@ export default function SDOFSim() {
     });
   };
 
-  const stats: Stat[] = [
-    { label: 'Natural frequency', symbol: 'f_n', value: fmt(mp.fN, 4), unit: 'Hz', method: 'analytical', emphasis: true },
-    { label: 'Circular frequency', symbol: '\\omega_n', value: fmt(mp.omegaN, 4), unit: 'rad/s', method: 'analytical' },
-    { label: 'Damping ratio', symbol: '\\zeta', value: fmt(mp.zeta, 4), unit: REGIME[mp.regime], method: 'analytical', emphasis: true },
-    { label: 'Damped frequency', symbol: 'f_d', value: Number.isNaN(mp.fD) ? '—' : fmt(mp.fD, 4), unit: 'Hz', method: 'analytical', emphasis: true },
-    { label: 'Natural period', symbol: 'T_n', value: fmt(mp.periodN, 4), unit: 's', method: 'analytical' },
-    { label: 'Critical damping', symbol: 'c_{cr}', value: fmt(mp.cCritical, 4), unit: 'N·s/m', method: 'analytical' },
-    { label: 'Peak displacement', symbol: '|x|_{max}', value: fmt(res.peakDisplacement, 4), unit: 'm', method: 'numerical' },
-  ];
-  if (p.load !== 'free') {
-    stats.push({ label: 'Static deflection', symbol: 'x_{st}', value: fmt(res.staticDeflection, 4), unit: 'm', method: 'analytical' });
-    stats.push({ label: 'Peak / static', symbol: 'x_{max}/x_{st}', value: fmt(res.peakDisplacement / res.staticDeflection, 4), method: 'numerical' });
-  }
-  if (p.load === 'impulse') stats.push({ label: 'Impulse', symbol: 'I', value: fmt(p.F0 * res.effectivePulse, 4), unit: 'N·s', method: 'analytical' });
-  if (res.harmonic) {
+  const buildStats = (res: SDOFResult, p: SDOFParams): Stat[] => {
+    const mp = res.modal;
+    const stats: Stat[] = [
+      { label: 'Natural frequency', symbol: 'f_n', num: mp.fN, value: fmt(mp.fN, 4), unit: 'Hz', method: 'analytical', emphasis: true },
+      { label: 'Circular frequency', symbol: '\\omega_n', num: mp.omegaN, value: fmt(mp.omegaN, 4), unit: 'rad/s', method: 'analytical' },
+      { label: 'Damping ratio', symbol: '\\zeta', num: mp.zeta, value: fmt(mp.zeta, 4), unit: REGIME[mp.regime], method: 'analytical', emphasis: true },
+      { label: 'Damped frequency', symbol: 'f_d', num: mp.fD, value: Number.isNaN(mp.fD) ? '—' : fmt(mp.fD, 4), unit: 'Hz', method: 'analytical', emphasis: true },
+      { label: 'Natural period', symbol: 'T_n', num: mp.periodN, value: fmt(mp.periodN, 4), unit: 's', method: 'analytical' },
+      { label: 'Critical damping', symbol: 'c_{cr}', num: mp.cCritical, value: fmt(mp.cCritical, 4), unit: 'N·s/m', method: 'analytical' },
+      { label: 'Peak displacement', symbol: '|x|_{max}', num: res.peakDisplacement, value: fmt(res.peakDisplacement, 4), unit: 'm', method: 'numerical' },
+    ];
+    if (p.load !== 'free') {
+      stats.push({ label: 'Static deflection', symbol: 'x_{st}', num: res.staticDeflection, value: fmt(res.staticDeflection, 4), unit: 'm', method: 'analytical' });
+      stats.push({ label: 'Peak / static', symbol: 'x_{max}/x_{st}', num: res.peakDisplacement / res.staticDeflection, value: fmt(res.peakDisplacement / res.staticDeflection, 4), method: 'numerical' });
+    }
+    if (p.load === 'impulse') stats.push({ label: 'Impulse', symbol: 'I', num: p.F0 * res.effectivePulse, value: fmt(p.F0 * res.effectivePulse, 4), unit: 'N·s', method: 'analytical' });
+    if (res.harmonic) {
+      stats.push(
+        { label: 'Frequency ratio', symbol: 'r', num: res.harmonic.r, value: fmt(res.harmonic.r, 4), method: 'analytical' },
+        { label: 'Steady-state amplitude', symbol: 'X', num: res.harmonic.amplitude, value: fmt(res.harmonic.amplitude, 4), unit: 'm', method: 'analytical' },
+        { label: 'Amplification', symbol: 'DAF', num: res.harmonic.daf, value: fmt(res.harmonic.daf, 4), method: 'analytical' },
+        { label: 'Phase lag', symbol: '\\varphi', num: (res.harmonic.phase * 180) / Math.PI, value: fmt((res.harmonic.phase * 180) / Math.PI, 4), unit: '°', method: 'analytical' },
+      );
+    }
     stats.push(
-      { label: 'Frequency ratio', symbol: 'r', value: fmt(res.harmonic.r, 4), method: 'analytical' },
-      { label: 'Steady-state amplitude', symbol: 'X', value: fmt(res.harmonic.amplitude, 4), unit: 'm', method: 'analytical' },
-      { label: 'Amplification', symbol: 'DAF', value: fmt(res.harmonic.daf, 4), method: 'analytical' },
-      { label: 'Phase lag', symbol: '\\varphi', value: fmt((res.harmonic.phase * 180) / Math.PI, 4), unit: '°', method: 'analytical' },
+      { label: 'Max error vs exact', symbol: '\\varepsilon', num: res.maxError, value: fmt(res.maxError, 2), unit: 'm', method: 'numerical', hint: 'max |x_num − x_exact| over the simulation' },
+      { label: 'Energy balance error', num: res.energyBalanceError * 100, value: fmt(res.energyBalanceError * 100, 2), unit: '%', method: 'numerical' },
     );
-  }
-  stats.push(
-    { label: 'Max error vs exact', symbol: '\\varepsilon', value: fmt(res.maxError, 2), unit: 'm', method: 'numerical', hint: 'max |x_num − x_exact| over the simulation' },
-    { label: 'Energy balance error', value: fmt(res.energyBalanceError * 100, 2), unit: '%', method: 'numerical' },
-  );
+    return stats;
+  };
+  const stats = buildStats(res, p);
 
+  const refStats = refRes && reference.ref ? buildStats(refRes, reference.ref.params) : null;
   const dur = p.duration;
   const charts: ChartDef[] = [
     {
       id: 'x',
       title: 'Displacement',
       subtitle: 'x(t) [m]',
-      deps: [rows, clock.t, dur, p.load],
-      render: (big) => <TimeChart rows={rows} t={clock.t} duration={dur} unit="m" symmetric={p.load === 'free'} height={big ? 300 : 170} lines={[{ key: 'x', label: 'x', color: C.amber }]} />,
+      deps: [rows, refRows, clock.t, dur, p.load],
+      render: (big) => <TimeChart rows={rows} refRows={refRows} t={clock.t} duration={dur} unit="m" symmetric={p.load === 'free'} height={big ? 300 : 170} lines={[{ key: 'x', label: 'x', color: C.amber }]} />,
     },
     {
       id: 'v',
@@ -161,6 +172,9 @@ export default function SDOFSim() {
       method="numerical"
       diagnostics={res.diagnostics}
       stats={stats}
+      refStats={refStats}
+      reference={reference}
+      exportCsv={() => seriesCsv(res.series, [{ key: 'x', label: 'x [m]' }, { key: 'xExact', label: 'x exact [m]' }, { key: 'v', label: 'v [m/s]' }, { key: 'a', label: 'a [m/s²]' }, { key: 'F', label: 'F [N]' }, { key: 'kinetic', label: 'Ek [J]' }, { key: 'potential', label: 'Ep [J]' }, { key: 'dissipated', label: 'E_diss [J]' }, { key: 'work', label: 'W_ext [J]' }])}
       charts={charts}
       initialCharts={['x', 'phase', 'energy']}
       edu={SDOF_EDU}

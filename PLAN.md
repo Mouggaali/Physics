@@ -79,13 +79,19 @@ en **waarschuwingen** wanneer parameters buiten het geldige modelbereik vallen
 
 ## 5. Fasering
 
-- **Fase 1 — Foundation (deze oplevering):** app-structuur, design system, sidebar-navigatie,
-  dashboard (zoeken, categorieën, uitgelicht, recent, favorieten), Simulation Library met alle
-  8 categorieën, herbruikbare 3-paneel simulatie-interface.
-- **Fase 2 — Eerste simulaties (deze oplevering):** Projectile Motion, Simple Pendulum,
-  SDOF System, Resonance Explorer — volledig met parameters, animatie, grafieken, berekeningen,
-  educatieve secties en tests.
-- **Fase 3:** MDOF (eigenwaardeprobleem K·φ = ω²M·φ via Jacobi), Euler-Bernoulli (analytische
-  eigenvormen + modale superpositie), Wave Propagation, Interference, Standing Waves, Collisions.
-- **Fase 4:** experimenten opslaan, parametersets vergelijken, grafiekexport, CSV-download,
-  delen via URL-gecodeerde parameters, eigen experimenten.
+- **Fase 1 — Foundation (opgeleverd):** app-structuur, design system, sidebar-navigatie,
+  dashboard, Simulation Library met alle 8 categorieën, herbruikbare 3-paneel simulatie-interface.
+- **Fase 2 — Eerste simulaties (opgeleverd):** Projectile Motion, Simple Pendulum,
+  SDOF System, Resonance Explorer.
+- **Fase 3 — Uitbreiding (opgeleverd):**
+  - MDOF: eigenwaardeprobleem K·φ = ω²M·φ via Jacobi-rotaties, exacte modale superpositie,
+    controle met directe RK4-integratie.
+  - Euler-Bernoulli: exacte eigenvormen (βL-wortels via bisectie, numeriek stabiele vorm),
+    modale superpositie met gekwantificeerde truncatiefout.
+  - Wave Propagation, Wave Interference (1-D en 2-D) en Standing Waves: analytisch.
+  - Collision Simulator: exact, event-driven (1-D en 2-D).
+- **Fase 4 — Advanced features (opgeleverd):** parameters in de URL (delen),
+  experimenten opslaan met notities (eigen experimenten), vergelijken met een referentieset
+  (Δ% en overlay in grafieken), grafiekexport (PNG/SVG), snapshot van het canvas, CSV-download.
+- **Fase 5 — Nieuwe disciplines (volgende):** Fluid Mechanics, Electromagnetism,
+  Thermodynamics, Optics en Astrophysics (zie de geplande items in de registry).
