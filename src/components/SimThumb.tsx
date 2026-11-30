@@ -82,6 +82,24 @@ export function SimThumb({ id, color }: { id: string; color: string }) {
         </>
       );
       break;
+    case 'diffraction':
+      content = (
+        <>
+          <path d="M90 14 L90 50 M90 56 L90 62 M90 68 L90 104" stroke="#8b98a9" strokeWidth="3" />
+          {[18, 34, 50].map((r) => (
+            <g key={r}>
+              <path d={`M90 ${53 - r} A${r} ${r} 0 0 1 90 ${53 + r}`} stroke={color} strokeWidth="1.2" fill="none" opacity={0.8 - r / 90} />
+              <path d={`M90 ${65 - r} A${r} ${r} 0 0 1 90 ${65 + r}`} stroke={color} strokeWidth="1.2" fill="none" opacity={0.8 - r / 90} />
+            </g>
+          ))}
+          {Array.from({ length: 9 }, (_, i) => (
+            <rect key={i} x="236" y={10 + i * 11} width="10" height="7" rx="1" fill={color} opacity={[0.15, 0.35, 0.6, 0.85, 1, 0.85, 0.6, 0.35, 0.15][i]} />
+          ))}
+          <path d="M252 59 C262 59 262 40 268 40 C274 40 274 59 284 59" stroke={color} strokeWidth="1.5" fill="none" />
+          <path d="M20 30 L20 90 M36 30 L36 90 M52 30 L52 90" stroke={color} strokeWidth="1.5" opacity="0.5" />
+        </>
+      );
+      break;
     case 'mdof-system':
       content = (
         <>

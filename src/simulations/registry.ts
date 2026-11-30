@@ -196,6 +196,16 @@ export const SIMULATIONS: SimulationMeta[] = [
     component: lazy(() => import('./optics/OpticsSim')),
   },
   {
+    id: 'diffraction',
+    title: 'Diffraction & Gratings',
+    category: 'optics',
+    summary: 'Single and double slits, gratings and the Airy disc: Fraunhofer formulas checked against a Huygens–Fresnel wavelet sum, near field included.',
+    status: 'available',
+    level: 'Intermediate',
+    tags: ['interference', 'Huygens', 'Fraunhofer', 'Fresnel', 'resolution'],
+    component: lazy(() => import('./diffraction/DiffractionSim')),
+  },
+  {
     id: 'orbital-mechanics',
     title: 'Orbital Mechanics',
     category: 'astrophysics',

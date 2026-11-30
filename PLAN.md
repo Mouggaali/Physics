@@ -109,5 +109,7 @@ en **waarschuwingen** wanneer parameters buiten het geldige modelbereik vallen
     eindige differenties met expliciet, Crank–Nicolson of impliciet tijdschema; controle tegen
     de exacte eigenfunctiereeks, stabiliteitsgrens van het expliciete schema en sluitende
     warmtebalans.
-- **Mogelijke vervolgstappen:** extra simulaties per discipline (bijv. diffractie,
-  drielichamenprobleem, buisstroming met wrijving, warmtegeleiding in 2D) en een PWA/offline-modus.
+  - Diffraction & Gratings (Optics): enkele en dubbele spleet, tralie en ronde opening;
+    Fraunhofer-formules naast een numerieke Huygens–Fresnel-som die ook in het nabije veld
+    geldt; ontbrekende orden, Airy-schijf en Fresnelgetal-waarschuwingen.
+- **Mogelijke vervolgstappen:** extra simulaties per discipline (bijv. drielichamenprobleem, buisstroming met wrijving, warmtegeleiding in 2D) en een PWA/offline-modus.
