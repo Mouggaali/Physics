@@ -1,4 +1,4 @@
-import { Camera, Check, ChevronRight, FileSpreadsheet, GitCompareArrows, Link2, Save, SlidersHorizontal, X } from 'lucide-react';
+import { Camera, Check, Loader2, ChevronRight, FileSpreadsheet, GitCompareArrows, Link2, Save, SlidersHorizontal, X } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { SimClock } from '@/hooks/useSimClock';
@@ -42,6 +42,8 @@ export interface SimulationLayoutProps<P extends object> {
   timeUnit?: string;
   /** data for the CSV download */
   exportCsv?: () => Omit<CsvData, 'meta'>;
+  /** a new result is being computed in the background (the shown one is the previous result) */
+  computing?: boolean;
 }
 
 function HeaderButton({ onClick, children, title }: { onClick: () => void; children: ReactNode; title: string }) {
@@ -60,7 +62,7 @@ function HeaderButton({ onClick, children, title }: { onClick: () => void; child
  * Collapses to two columns (results below) and to a single column on phones.
  */
 export function SimulationLayout<P extends object>(props: SimulationLayoutProps<P>) {
-  const { simId, paramState, groups, clock, stage, stageControls, stageLegend, method, diagnostics, stats, charts, initialCharts, edu, reference, refStats, exportCsv, timeUnit } = props;
+  const { simId, paramState, groups, clock, stage, stageControls, stageLegend, method, diagnostics, stats, charts, initialCharts, edu, reference, refStats, exportCsv, timeUnit, computing } = props;
   const meta = simById(simId)!;
   const cat = categoryById(meta.category)!;
   const [tab, setTab] = useState<'analysis' | 'experiments' | 'learn'>('analysis');
@@ -164,6 +166,11 @@ export function SimulationLayout<P extends object>(props: SimulationLayoutProps<
               <div className="flex items-center gap-2">
                 <span className={`h-1.5 w-1.5 rounded-full ${clock.playing ? 'animate-pulseDot bg-accent' : 'bg-lab-dim'}`} />
                 <span className="label-caps">Simulation</span>
+                {computing && (
+                  <span className="inline-flex items-center gap-1 text-[11px] text-lab-muted" role="status" aria-live="polite">
+                    <Loader2 size={12} className="animate-spin text-accent" /> computing…
+                  </span>
+                )}
               </div>
               <div className="flex flex-wrap items-center gap-1">{stageControls}</div>
             </div>

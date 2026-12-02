@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { TimeChart, XYChart, type ChartDef, type Curve } from '@/components/sim/Charts';
 import { HeatmapChart, paintField } from '@/components/sim/Heatmap';
 import { arrow, hatch, text } from '@/components/sim/drawing';
@@ -9,6 +9,7 @@ import { refMeta, type Stat } from '@/components/sim/types';
 import { useParamState } from '@/hooks/useParams';
 import { useReference, useRefRuns } from '@/hooks/useReference';
 import { useSimClock } from '@/hooks/useSimClock';
+import { useWorkerCompute } from '@/hooks/useWorkerCompute';
 import { seriesCsv } from '@/lib/export';
 import { fmt } from '@/lib/format';
 import { toChartRows, type ChartRow } from '@/physics/core/series';
@@ -72,9 +73,8 @@ function rowsOf(r: HeatResult): ChartRow[] {
 
 export default function HeatSim() {
   const ps = useParamState(HEAT_DEFAULTS);
-  const p = useDeferredValue(ps.params);
   const reference = useReference<HeatParams>();
-  const res = useMemo(() => simulateHeat(p), [p]);
+  const { result: res, params: p, pending } = useWorkerCompute('heat', ps.params);
   const refRuns = useRefRuns(reference, simulateHeat);
   const clock = useSimClock(p.duration, true, 2);
   const [show, setShow] = useState({ exact: true, steady: true, flux: true });
@@ -369,6 +369,7 @@ export default function HeatSim() {
       groups={HEAT_GROUPS}
       clock={clock}
       timeUnit="min"
+      computing={pending}
       method="numerical"
       diagnostics={res.diagnostics}
       stats={statsOf(res, p)}

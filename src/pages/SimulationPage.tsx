@@ -1,6 +1,7 @@
 import { Clock3, Loader2 } from 'lucide-react';
 import { Suspense, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { SimErrorBoundary } from '@/components/SimErrorBoundary';
 import { Badge } from '@/components/ui/primitives';
 import { categoryById } from '@/simulations/categories';
 import { simById } from '@/simulations/registry';
@@ -44,8 +45,10 @@ export default function SimulationPage() {
 
   const Component = sim.component;
   return (
-    <Suspense fallback={<Loading />}>
-      <Component key={sim.id} />
-    </Suspense>
+    <SimErrorBoundary resetKey={sim.id} title={sim.title} libraryPath={`/library/${cat.id}`}>
+      <Suspense fallback={<Loading />}>
+        <Component key={sim.id} />
+      </Suspense>
+    </SimErrorBoundary>
   );
 }

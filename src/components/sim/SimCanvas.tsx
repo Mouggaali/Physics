@@ -30,12 +30,23 @@ export function SimCanvas({ draw, tRef, className, label }: { draw: DrawFn; tRef
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
     let raf = 0;
+    let reported = false;
     const loop = () => {
-      if (w > 0 && h > 0) {
+      // schedule first, so an error in one frame never stops the animation
+      raf = requestAnimationFrame(loop);
+      if (!(w > 0 && h > 0)) return;
+      try {
         ctx.clearRect(0, 0, w, h);
         drawRef.current(ctx, w, h, tRef.current);
+      } catch (err) {
+        if (!reported) {
+          reported = true;
+          console.error(`[${label}] drawing failed; the animation keeps running:`, err);
+        }
+        // undo whatever state the failed frame left behind (save stack, alpha, dashes, clip)
+        (ctx as CanvasRenderingContext2D & { reset?: () => void }).reset?.();
+        resize();
       }
-      raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => {

@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ReferenceLine } from 'recharts';
 import { TimeChart, XYChart, type ChartDef } from '@/components/sim/Charts';
 import { text } from '@/components/sim/drawing';
@@ -10,6 +10,7 @@ import { refMeta } from '@/components/sim/types';
 import { useParamState } from '@/hooks/useParams';
 import { useReference, useRefRuns } from '@/hooks/useReference';
 import { useSimClock } from '@/hooks/useSimClock';
+import { useWorkerCompute } from '@/hooks/useWorkerCompute';
 import { seriesCsv } from '@/lib/export';
 import { fmt } from '@/lib/format';
 import { toChartRows } from '@/physics/core/series';
@@ -35,9 +36,8 @@ function statsOf(r: GasResult): Stat[] {
 
 export default function GasSim() {
   const ps = useParamState(GAS_DEFAULTS);
-  const p = useDeferredValue(ps.params);
   const reference = useReference<GasParams>();
-  const res = useMemo(() => simulateGas(p), [p]);
+  const { result: res, pending } = useWorkerCompute('gas', ps.params);
   const refRuns = useRefRuns(reference, simulateGas);
   const clock = useSimClock(res.effectiveDuration, true, 50);
   const [show, setShow] = useState({ colour: true, tracer: true });
@@ -198,6 +198,7 @@ export default function GasSim() {
       groups={GAS_GROUPS}
       clock={clock}
       timeUnit="ps"
+      computing={pending}
       method="numerical"
       diagnostics={res.diagnostics}
       stats={statsOf(res)}

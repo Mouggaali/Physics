@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { XYChart, type ChartDef, type Curve } from '@/components/sim/Charts';
 import { paintField } from '@/components/sim/Heatmap';
 import { text } from '@/components/sim/drawing';
@@ -9,6 +9,7 @@ import { refMeta, type Stat } from '@/components/sim/types';
 import { useParamState } from '@/hooks/useParams';
 import { useReference, useRefRuns } from '@/hooks/useReference';
 import { useSimClock } from '@/hooks/useSimClock';
+import { useWorkerCompute } from '@/hooks/useWorkerCompute';
 import { fmt } from '@/lib/format';
 import {
   DIFFRACTION_DEFAULTS,
@@ -65,9 +66,8 @@ function sampleI(r: DiffractionResult, I: Float64Array, x: number) {
 
 export default function DiffractionSim() {
   const ps = useParamState(DIFFRACTION_DEFAULTS);
-  const p = useDeferredValue(ps.params);
   const reference = useReference<DiffractionParams>();
-  const res = useMemo(() => simulateDiffraction(p), [p]);
+  const { result: res, params: p, pending } = useWorkerCompute('diffraction', ps.params);
   const refRuns = useRefRuns(reference, computeRun);
   const clock = useSimClock(60, true, 1);
   const [show, setShow] = useState({ fraunhofer: true, waves: true, model: 'numerical' as 'numerical' | 'fraunhofer' });
@@ -141,7 +141,7 @@ export default function DiffractionSim() {
       : (shown < nOpen ? res.centres.filter((_, i) => i % Math.ceil(nOpen / shown) === 0) : res.centres).map((c) => ({ c, a: p.width * 1e-6 }));
     // incoming plane waves
     const lam = 22;
-    const phase = (tPeriods % 1) * lam;
+    const phase = (((tPeriods % 1) + 1) % 1) * lam; // in [0, λ) even if t is slightly negative
     if (show.waves) {
       ctx.strokeStyle = colour;
       ctx.lineWidth = 1.5;
@@ -179,7 +179,7 @@ export default function DiffractionSim() {
       const maxR = scx - bx;
       for (const [g0, g1] of gaps) {
         const yc = (g0 + g1) / 2;
-        for (let rr = phase; rr < maxR; rr += lam) {
+        for (let rr = Math.max(phase, 0.5); rr < maxR; rr += lam) {
           ctx.globalAlpha = Math.max(0, 0.55 * (1 - rr / maxR)) / Math.sqrt(Math.max(1, gaps.length / 2));
           ctx.beginPath();
           ctx.arc(bx, yc, rr, -Math.PI / 2, Math.PI / 2);
@@ -327,6 +327,7 @@ export default function DiffractionSim() {
       groups={DIFFRACTION_GROUPS}
       clock={clock}
       timeUnit="T"
+      computing={pending}
       method="numerical"
       diagnostics={res.diagnostics}
       stats={statsOf(res, p)}

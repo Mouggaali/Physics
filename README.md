@@ -42,6 +42,8 @@ npm run build    # type-check + production build
 - **Save experiments:** name a set-up and add notes or a hypothesis. Saved experiments appear in the simulation's *Experiments* tab and on the dashboard.
 - **Compare:** pin up to four parameter sets or saved experiments (or use *Compare saved*). Each run gets its own colour: time charts overlay them as dashed lines, and a comparison table shows every result side by side with the difference in % relative to the current run.
 - **Export:** download charts as PNG or SVG, the stage as a PNG snapshot, and the simulated time series as CSV (with the parameters in the header).
+- **Robustness:** each simulation runs inside an error boundary, so a crash shows a recovery panel (*Try again*, *Reset parameters*) instead of breaking the app. Canvas animations keep running if one frame fails to draw.
+- **Responsive heavy computations:** Diffraction, Heat Conduction and Ideal Gas compute in a Web Worker. The previous result stays visible with a *computing…* indicator until the new one arrives.
 
 ## Architecture
 
@@ -49,6 +51,7 @@ npm run build    # type-check + production build
 src/physics/        pure TypeScript models + numerical core (no React), unit-tested
 src/simulations/    registry, categories, one folder per simulation (UI + educational content)
 src/components/sim/ the shared 3-panel simulation interface, charts, canvas helpers
+src/workers/        Web Worker and the registry of heavy kernels (`kernels.ts`)
 ```
 
 To add a simulation:
@@ -56,3 +59,4 @@ To add a simulation:
 1. Add a model in `src/physics/` and its tests.
 2. Create a folder in `src/simulations/` with a component and its `content.ts`.
 3. Register it in `src/simulations/registry.ts`.
+4. If one computation takes longer than ~50 ms, add it to `src/workers/kernels.ts` and use `useWorkerCompute` instead of `useMemo`.
