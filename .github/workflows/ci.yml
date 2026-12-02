@@ -2,7 +2,7 @@ name: CI and deploy
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -33,14 +33,14 @@ jobs:
       # single-page app: let GitHub Pages serve the app for deep links such as /sim/diffraction
       - run: cp dist/index.html dist/404.html
       - uses: actions/upload-pages-artifact@v3
-        if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           path: dist
 
   deploy:
     name: Deploy to GitHub Pages
     needs: test
-    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       pages: write
