@@ -255,7 +255,7 @@ export default function HeatSim() {
   };
 
   // ── charts ──
-  const fi = Math.min(res.frames.length - 1, Math.round((clock.t * 60) / res.series.dt));
+  const fi = Math.max(0, Math.min(res.frames.length - 1, Math.round((clock.t * 60) / res.series.dt)));
   const profileCurves = useMemo<Curve[]>(() => {
     const xs = Array.from(res.x, (v) => v * 100);
     const toData = (arr: ArrayLike<number>, xv: number[]) => xv.map((x, j) => ({ x, y: arr[j] }));
@@ -264,7 +264,7 @@ export default function HeatSim() {
     if (show.exact) c.push({ id: 'exact', label: 'exact', data: toData(res.exact[fi], xs), color: C.text, width: 1.2, dashed: true, opacity: 0.7 });
     c.push({ id: 'num', label: 'numerical', data: toData(res.frames[fi], xs), color: C.amber, width: 2 });
     for (const rr of refRuns) {
-      const rf = Math.min(rr.res.frames.length - 1, Math.round((clock.t * 60) / rr.res.series.dt));
+      const rf = Math.max(0, Math.min(rr.res.frames.length - 1, Math.round((clock.t * 60) / rr.res.series.dt)));
       c.push({ id: `ref-${rr.id}`, label: rr.name, data: toData(rr.res.frames[rf], Array.from(rr.res.x, (v) => v * 100)), color: rr.color, width: 1.5, dashed: true });
     }
     return c;

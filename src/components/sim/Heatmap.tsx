@@ -34,7 +34,9 @@ export function paintField(
   f: (u: number, v: number) => number,
   colour: (v: number) => [number, number, number] = divergingRGB,
 ) {
-  const [nx, ny] = res;
+  const nx = Math.min(4096, Math.max(1, Math.round(res[0]) || 1));
+  const ny = Math.min(4096, Math.max(1, Math.round(res[1]) || 1));
+  if (!(pw > 0 && ph > 0)) return; // canvas not laid out (yet)
   const img = new ImageData(nx, ny);
   for (let j = 0; j < ny; j++)
     for (let i = 0; i < nx; i++) {

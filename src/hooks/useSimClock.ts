@@ -46,7 +46,9 @@ export function useSimClock(duration: number, autoplay = true, initialSpeed = 1)
     let last = performance.now();
     let lastUi = 0;
     const loop = (now: number) => {
-      const dReal = Math.min(0.25, (now - last) / 1000); // tolerate slow frames, avoid jumps after tab switches
+      // rAF timestamps are frame-start times and can precede `last` (taken with performance.now()
+      // when the loop started), so clamp below at 0: simulation time must never run backwards.
+      const dReal = Math.min(0.25, Math.max(0, (now - last) / 1000)); // also tolerate slow frames and tab switches
       last = now;
       tRef.current += dReal * speedRef.current;
       if (tRef.current >= durRef.current) {
