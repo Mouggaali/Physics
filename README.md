@@ -2,7 +2,13 @@
 
 An interactive digital physics laboratory. You can adjust parameters, run simulations and analyse the results, and every model shows its assumptions and how it was checked.
 
+**Live:** https://mouggaali.github.io/Physics/
+
+[![CI and deploy](https://github.com/Mouggaali/Physics/actions/workflows/ci.yml/badge.svg)](https://github.com/Mouggaali/Physics/actions/workflows/ci.yml)
+
 See [PLAN.md](PLAN.md) for the technical implementation plan and roadmap.
+
+Every push to `main` is type-checked, tested and built by GitHub Actions and then published to GitHub Pages.
 
 ## Getting started
 
